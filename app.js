@@ -21,10 +21,10 @@
     mediaCatalog: { ...(CFG.AUTHORIZED_MEDIA || {}) },
     activePlaylistDetail: null,
     activeCollectionId: null,
-    favorites: new Set(safeJsonParse("sss_favorites", [])),
-    collections: safeJsonParse("sss_collections", []),
-    recentlyPlayed: safeJsonParse("sss_recently_played", []),
-    progress: safeJsonParse("sss_progress", {}),
+    favorites: new Set(),
+    collections: [],
+    recentlyPlayed: [],
+    progress: {},
     view: "home",
     selectedCategory: "all",
     searchQuery: "",
@@ -409,22 +409,93 @@
     });
   }
 
-  /* ---------------- Collections & Favorites ---------------- */
+  /* ---------------- Collections & Favorites (Login-Required Sync) ---------------- */
+
+  function clearPrivateUserState() {
+    state.favorites = new Set();
+    state.collections = [];
+    state.recentlyPlayed = [];
+    state.progress = {};
+    state.activeCollectionId = null;
+    updatePlayerFavButton();
+  }
+
+  async function loadUserLibraryFromBackend() {
+    if (!window.SSSAuth?.isLoggedIn()) {
+      clearPrivateUserState();
+      render();
+      return;
+    }
+    try {
+      const res = await window.SSSAuth.authFetch("/api/user/library");
+      const lib = res.library || {};
+      state.favorites = new Set(Array.isArray(lib.favorites) ? lib.favorites : []);
+      state.collections = Array.isArray(lib.collections) ? lib.collections : [];
+      state.recentlyPlayed = Array.isArray(lib.recentlyPlayed) ? lib.recentlyPlayed : [];
+      state.progress = lib.progress && typeof lib.progress === "object" ? lib.progress : {};
+      updatePlayerFavButton();
+      render();
+    } catch {
+      // keep clean state if token invalid
+    }
+  }
+
+  let _progressSyncTimer = null;
+  function scheduleProgressSync() {
+    if (!window.SSSAuth?.isLoggedIn()) return;
+    clearTimeout(_progressSyncTimer);
+    _progressSyncTimer = setTimeout(() => {
+      window.SSSAuth.authFetch("/api/user/progress", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recentlyPlayed: state.recentlyPlayed,
+          progress: state.progress
+        })
+      }).catch(() => {});
+    }, 1200);
+  }
+
+  async function syncCollectionsToBackend() {
+    if (!window.SSSAuth?.isLoggedIn()) return;
+    try {
+      await window.SSSAuth.authFetch("/api/user/collections", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ collections: state.collections })
+      });
+    } catch (err) {
+      showToast(err.message || "Unable to save collection");
+    }
+  }
 
   function toggleFavorite(videoId) {
-    if (state.favorites.has(videoId)) {
-      state.favorites.delete(videoId);
-      showToast("Removed from Favorites");
-    } else {
+    if (!window.SSSAuth?.requireAuth("Please Sign In or Create an Account to save Favorites.", () => toggleFavorite(videoId))) {
+      return;
+    }
+    const willAdd = !state.favorites.has(videoId);
+    if (willAdd) {
       state.favorites.add(videoId);
       showToast("Added to Favorites");
+    } else {
+      state.favorites.delete(videoId);
+      showToast("Removed from Favorites");
     }
-    persist("sss_favorites", [...state.favorites]);
     updatePlayerFavButton();
     render();
+    window.SSSAuth.authFetch("/api/user/favorites/toggle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ videoId })
+    }).catch((err) => {
+      showToast(err.message || "Failed to sync favorite");
+    });
   }
 
   function createCollection(name, initialVideoId = null) {
+    if (!window.SSSAuth?.requireAuth("Please Sign In or Create an Account to create Personal Collections.")) {
+      return null;
+    }
     const clean = String(name || "").trim();
     if (!clean) return null;
     const col = {
@@ -434,11 +505,12 @@
       createdAt: new Date().toISOString()
     };
     state.collections.unshift(col);
-    persist("sss_collections", state.collections);
+    syncCollectionsToBackend();
     return col;
   }
 
   function toggleVideoInCollection(colId, videoId) {
+    if (!window.SSSAuth?.requireAuth("Please Sign In to manage Collections.")) return;
     const col = state.collections.find((c) => c.id === colId);
     if (!col) return;
     if (col.videoIds.includes(videoId)) {
@@ -448,19 +520,23 @@
       col.videoIds.push(videoId);
       showToast(`Saved to "${col.name}"`);
     }
-    persist("sss_collections", state.collections);
+    syncCollectionsToBackend();
   }
 
   function deleteCollection(colId) {
+    if (!window.SSSAuth?.requireAuth("Please Sign In to delete Collections.")) return;
     state.collections = state.collections.filter((c) => c.id !== colId);
     if (state.activeCollectionId === colId) state.activeCollectionId = null;
-    persist("sss_collections", state.collections);
+    syncCollectionsToBackend();
     showToast("Collection deleted");
     render();
   }
 
   function openCollectionModal(video) {
     if (!video) return;
+    if (!window.SSSAuth?.requireAuth("Please Sign In or Create an Account to save videos to your Collections.", () => openCollectionModal(video))) {
+      return;
+    }
     const modal = document.getElementById("collectionModal");
     const titleEl = document.getElementById("collectionModalVideoTitle");
     const listEl = document.getElementById("collectionChecklist");
@@ -496,22 +572,24 @@
 
   function recordRealPlaybackStart(video) {
     if (!video || !video.id) return;
+    if (!window.SSSAuth?.isLoggedIn()) return; // Video plays freely without login; cloud history saves only for signed-in users
     state.recentlyPlayed = [
       { id: video.id, playedAt: new Date().toISOString() },
       ...state.recentlyPlayed.filter((r) => r.id !== video.id)
     ].slice(0, 40);
-    persist("sss_recently_played", state.recentlyPlayed);
+    scheduleProgressSync();
   }
 
   function savePlaybackProgress(videoId, currentSec, durationSec) {
     if (!videoId || !durationSec || durationSec < 10) return;
+    if (!window.SSSAuth?.isLoggedIn()) return;
     const ratio = Math.min(1, Math.max(0, currentSec / durationSec));
     state.progress[videoId] = {
       seconds: Math.floor(currentSec),
       duration: Math.floor(durationSec),
       ratio
     };
-    persist("sss_progress", state.progress);
+    scheduleProgressSync();
   }
 
   /* ---------------- Premium Video & Audio Player ---------------- */
@@ -1027,7 +1105,7 @@
               ▶ Play Latest Upload
             </button>
             <button type="button" class="btn-glass" id="heroExploreBtn">Explore Music</button>
-            <a class="btn-subscribe" href="${escapeHtml(CFG.SUBSCRIBE_URL || "https://www.youtube.com/@SandeepSonicStudio?sub_confirmation=1")}" target="_blank" rel="noopener noreferrer">
+            <a class="btn-subscribe" data-yt-subscribe-btn data-default-label="Subscribe on YouTube" href="${escapeHtml(CFG.SUBSCRIBE_URL || "https://www.youtube.com/@SandeepSonicStudio?sub_confirmation=1")}" target="_blank" rel="noopener noreferrer">
               Subscribe on YouTube
             </a>
           </div>
@@ -1385,8 +1463,41 @@
     }
   }
 
+  function renderAuthGatePanel(title, description) {
+    const panel = document.createElement("div");
+    panel.className = "glass-panel";
+    panel.style.maxWidth = "640px";
+    panel.innerHTML = `
+      <span class="pill-gold">Account Required</span>
+      <h3 style="margin:10px 0 6px;">${escapeHtml(title)}</h3>
+      <p class="muted" style="margin:0 0 14px;">${escapeHtml(description)}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn-gold" id="authGateLoginBtn">🔐 Sign In / Create Account</button>
+        <button type="button" class="btn-glass" id="authGateWatchVideosBtn">▶ Continue Watching Videos Without Login</button>
+      </div>
+    `;
+    panel.querySelector("#authGateLoginBtn").addEventListener("click", () => {
+      window.SSSAuth?.openAuthModal({ mode: "login", reason: description });
+    });
+    panel.querySelector("#authGateWatchVideosBtn").addEventListener("click", () => navigateTo("home"));
+    return panel;
+  }
+
   function renderCategoryListing(root, catId) {
     const cat = CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
+    if (cat.id === "recently_played" && !window.SSSAuth?.isLoggedIn()) {
+      const headSec = document.createElement("section");
+      headSec.className = "section-block";
+      headSec.appendChild(renderSectionHeader(cat.name, `${cat.hindi} • ${cat.description}`));
+      headSec.appendChild(
+        renderAuthGatePanel(
+          "Sign In to View Recently Played History",
+          "Watching videos is always free without login. Sign in to view and sync your personal playback history."
+        )
+      );
+      root.appendChild(headSec);
+      return;
+    }
     const rawList = getVideosForCategory(cat.id);
     const effectiveSort =
       cat.id === "most_viewed" && state.sortMode === "newest" ? "most_viewed" : state.sortMode;
@@ -1539,13 +1650,22 @@
   }
 
   function renderCollectionView(root) {
-    const byId = new Map(state.videos.map((v) => [v.id, v]));
-    const favVideos = [...state.favorites].map((id) => byId.get(id)).filter(Boolean);
-    const recentVideos = getRecentlyPlayedVideos();
-
     const sec = document.createElement("section");
     sec.className = "section-block";
     sec.appendChild(renderSectionHeader("My Collection & Library", "Your saved Favorites, Bhajans, Recently Played & Personal Playlists"));
+    if (!window.SSSAuth?.isLoggedIn()) {
+      sec.appendChild(
+        renderAuthGatePanel(
+          "Sign In to Access Your Personal Library",
+          "Sign in with Google or verified Email OTP to save Favorites, create Custom Playlists, and sync Recently Played songs across Website and Android App. Videos remain free to play without login."
+        )
+      );
+      root.appendChild(sec);
+      return;
+    }
+    const byId = new Map(state.videos.map((v) => [v.id, v]));
+    const favVideos = [...state.favorites].map((id) => byId.get(id)).filter(Boolean);
+    const recentVideos = getRecentlyPlayedVideos();
 
     const toolbar = document.createElement("div");
     toolbar.className = "toolbar-row";
@@ -1694,6 +1814,17 @@
     });
     searchBox.querySelectorAll("[data-sf]").forEach((b) => {
       b.addEventListener("click", () => {
+        if (b.dataset.sf === "favorites" && !window.SSSAuth?.isLoggedIn()) {
+          window.SSSAuth?.openAuthModal({
+            mode: "login",
+            reason: "Sign In to filter by your saved Favorites.",
+            onSuccess: () => {
+              state.searchFilter = "favorites";
+              render();
+            }
+          });
+          return;
+        }
         state.searchFilter = b.dataset.sf;
         render();
       });
@@ -1763,7 +1894,7 @@
             <h2 style="margin:8px 0 4px;font-family:'Cinzel',serif;">${escapeHtml(ch?.title || "Sandeep Sonic Studio")}</h2>
             <p class="muted" style="margin:0 0 12px;">YouTube Handle: <strong>@SandeepSonicStudio</strong> • Channel URL: <a href="https://www.youtube.com/@SandeepSonicStudio" target="_blank" rel="noopener noreferrer">youtube.com/@SandeepSonicStudio</a></p>
             <div class="hero-actions">
-              <a class="btn-subscribe" href="${escapeHtml(CFG.SUBSCRIBE_URL || "https://www.youtube.com/@SandeepSonicStudio?sub_confirmation=1")}" target="_blank" rel="noopener noreferrer">Subscribe on YouTube</a>
+              <a class="btn-subscribe" data-yt-subscribe-btn data-default-label="Subscribe on YouTube" href="${escapeHtml(CFG.SUBSCRIBE_URL || "https://www.youtube.com/@SandeepSonicStudio?sub_confirmation=1")}" target="_blank" rel="noopener noreferrer">Subscribe on YouTube</a>
               <a class="btn-gold-sm" href="https://www.youtube.com/@SandeepSonicStudio" target="_blank" rel="noopener noreferrer">Visit YouTube Channel</a>
             </div>
           </div>
@@ -1824,25 +1955,28 @@
     const form = sec.querySelector("#feedbackForm");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const statusEl = sec.querySelector("#fbStatus");
-      statusEl.textContent = "Submitting feedback...";
-      try {
-        const res = await fetchApiJson("/api/feedback", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: sec.querySelector("#fbName").value,
-            email: sec.querySelector("#fbEmail").value,
-            topic: sec.querySelector("#fbTopic").value,
-            message: sec.querySelector("#fbMessage").value
-          })
-        });
-        statusEl.textContent = `Thank you! Reference ID: ${res.referenceId}. Your feedback was received.`;
-        form.reset();
-        showToast("Feedback submitted");
-      } catch (err) {
-        statusEl.textContent = `Could not reach backend (${err.message}).`;
-      }
+      const submitFeedback = async () => {
+        const statusEl = sec.querySelector("#fbStatus");
+        statusEl.textContent = "Submitting feedback...";
+        try {
+          const res = await window.SSSAuth.authFetch("/api/feedback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: sec.querySelector("#fbName").value,
+              email: sec.querySelector("#fbEmail").value,
+              topic: sec.querySelector("#fbTopic").value,
+              message: sec.querySelector("#fbMessage").value
+            })
+          });
+          statusEl.textContent = `Thank you! Reference ID: ${res.referenceId}. Your feedback was received.`;
+          form.reset();
+          showToast("Feedback submitted");
+        } catch (err) {
+          statusEl.textContent = `Could not submit feedback (${err.message}).`;
+        }
+      };
+      window.SSSAuth?.requireAuth("Please Sign In to send verified Feedback or Bhajan Requests.", submitFeedback);
     });
     root.appendChild(sec);
   }
@@ -1906,52 +2040,59 @@
     sec.querySelector("#clearHistoryBtn").addEventListener("click", () => {
       state.recentlyPlayed = [];
       state.progress = {};
-      persist("sss_recently_played", []);
-      persist("sss_progress", {});
+      scheduleProgressSync();
       showToast("Listening history cleared");
       render();
     });
     root.appendChild(sec);
   }
 
-  /* ---------------- Navigation & 18-Item Pop-Up Menu ---------------- */
+  /* ---------------- Navigation & Nested Submenu Pop-Up Menu ---------------- */
 
-  const POPUP_MENU_ITEMS = [
-    { id: "home", label: "Home", icon: "🏠" },
-    { id: "all", label: "All Videos", icon: "📺" },
-    { id: "latest", label: "Latest Uploads", icon: "✨" },
-    { id: "bhakti_geet", label: "Bhakti Geet", icon: "🎵" },
-    { id: "shorts", label: "Shorts", icon: "⚡" },
-    { id: "long_videos", label: "Long Videos", icon: "🎬" },
-    { id: "recommended", label: "Recommended", icon: "💛" },
-    { id: "most_viewed", label: "Most Viewed", icon: "🔥" },
-    { id: "playlists", label: "My Playlists", icon: "📜" },
-    { id: "collection", label: "My Collection", icon: "📂" },
-    { id: "favorites", label: "Favorites", icon: "♥" },
-    { id: "recently_played", label: "Recently Played", icon: "🕒" },
-    { id: "search", label: "Search Music", icon: "🔍" },
-    { id: "about", label: "About Channel", icon: "🕉" },
-    { id: "bhajan_book", label: "Bhajan Geet Book", icon: "📖" },
-    { id: "download_music_apk", label: "Download Music APK", icon: "📲" },
-    { id: "download_book_apk", label: "Download Book APK", icon: "📱" },
-    { id: "visit_website", label: "Visit My Website", icon: "🌐" },
-    { id: "subscribe", label: "Subscribe on YouTube", icon: "▶" },
-    { id: "contact", label: "Contact / Feedback", icon: "✉" },
-    { id: "settings", label: "Settings", icon: "⚙" }
+  // Strictly excludes controls already rendered outside Menu (Home, All Videos, Bhakti Geet,
+  // Playlists, My Collection, Search, Shorts, Install Music, Install Book, Subscribe, Sign In).
+  const POPUP_MENU_GROUPS = [
+    {
+      title: "Video Section",
+      icon: "🎬",
+      items: [
+        { id: "latest", label: "Latest Uploads", icon: "✨" },
+        { id: "long_videos", label: "Long Videos", icon: "🎬" },
+        { id: "recommended", label: "Recommended Videos", icon: "💛" },
+        { id: "most_viewed", label: "Most Viewed Videos", icon: "🔥" },
+        { id: "aarti", label: "Aarti", icon: "🪔" },
+        { id: "chalisa", label: "Chalisa & Mantra", icon: "📿" },
+        { id: "categories", label: "All Bhakti Categories", icon: "🕉" }
+      ]
+    },
+    {
+      title: "Personal Library (Login)",
+      icon: "📂",
+      items: [
+        { id: "favorites", label: "Favorites", icon: "♥" },
+        { id: "recently_played", label: "Recently Played", icon: "🕒" },
+        { id: "collection_playlists", label: "Custom Playlists", icon: "💿" }
+      ]
+    },
+    {
+      title: "Book & Channel",
+      icon: "📖",
+      items: [
+        { id: "bhajan_book", label: "Bhajan Geet Book", icon: "📖" },
+        { id: "about", label: "About Channel", icon: "🕉" },
+        { id: "visit_website", label: "Visit My Website", icon: "🌐" },
+        { id: "contact", label: "Contact / Feedback", icon: "✉" }
+      ]
+    },
+    {
+      title: "Platform & Settings",
+      icon: "⚙",
+      items: [
+        { id: "settings", label: "App Settings & Theme", icon: "⚙" },
+        { id: "privacy", label: "Privacy Policy", icon: "📄" }
+      ]
+    }
   ];
-
-  function triggerApkDownload(filename, label) {
-    const apkUrl = new URL(`./downloads/${filename}`, window.location.href).href;
-    const a = document.createElement("a");
-    a.href = apkUrl;
-    a.download = filename;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    showToast(`Downloading ${label}...`);
-  }
 
   function handleMenuAction(itemId) {
     closePopupMenu();
@@ -1959,12 +2100,8 @@
       window.location.href = "./bhajan-book.html";
       return;
     }
-    if (itemId === "download_music_apk") {
-      triggerApkDownload("SandeepSonicStudio-Website.apk", "Music App APK");
-      return;
-    }
-    if (itemId === "download_book_apk") {
-      triggerApkDownload("SandeepSonicStudio-BhajanBook.apk", "Bhajan Book APK");
+    if (itemId === "privacy") {
+      window.location.href = "./privacy.html";
       return;
     }
     if (itemId === "visit_website") {
@@ -1976,18 +2113,25 @@
       }
       return;
     }
-    if (itemId === "subscribe") {
-      window.open(
-        CFG.SUBSCRIBE_URL || "https://www.youtube.com/@SandeepSonicStudio?sub_confirmation=1",
-        "_blank",
-        "noopener,noreferrer"
-      );
+    if (itemId === "collection_playlists") {
+      state.collectionTab = "playlists";
+      navigateTo("collection");
       return;
     }
     navigateTo(itemId);
   }
 
   function navigateTo(target) {
+    if (target === "favorites" || target === "collection" || target === "recently_played") {
+      if (!window.SSSAuth?.isLoggedIn()) {
+        window.SSSAuth?.openAuthModal({
+          mode: "login",
+          reason: "Please Sign In or Create an Account to access Favorites, Collections, and Recently Played history.",
+          onSuccess: () => navigateTo(target)
+        });
+        return;
+      }
+    }
     const categoryShortcuts = new Set([
       "all",
       "latest",
@@ -1996,7 +2140,9 @@
       "long_videos",
       "recommended",
       "most_viewed",
-      "recently_played"
+      "recently_played",
+      "aarti",
+      "chalisa"
     ]);
 
     if (categoryShortcuts.has(target)) {
@@ -2015,21 +2161,14 @@
   function openPopupMenu() {
     const overlay = document.getElementById("popupMenuOverlay");
     const grid = document.getElementById("popupMenuGrid");
-    grid.innerHTML = "";
-    POPUP_MENU_ITEMS.forEach((item) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const isActive =
-        state.view === item.id ||
-        (state.view === "category_detail" && state.selectedCategory === item.id);
-      btn.className = `popup-menu-item ${isActive ? "active" : ""}`;
-      btn.innerHTML = `
-        <span class="popup-item-icon">${item.icon}</span>
-        <span>${escapeHtml(item.label)}</span>
-      `;
-      btn.addEventListener("click", () => handleMenuAction(item.id));
-      grid.appendChild(btn);
-    });
+    const isActiveCheck = (id) =>
+      state.view === id ||
+      (state.view === "category_detail" && state.selectedCategory === id) ||
+      (id === "collection_playlists" && state.view === "collection" && state.collectionTab === "playlists");
+
+    if (window.SSSAuth?.renderNestedMenu) {
+      window.SSSAuth.renderNestedMenu(grid, POPUP_MENU_GROUPS, handleMenuAction, isActiveCheck);
+    }
     overlay.classList.remove("hidden");
     document.getElementById("headerMenuBtn")?.setAttribute("aria-expanded", "true");
   }
@@ -2073,6 +2212,7 @@
     else if (state.view === "contact") renderContactView(root);
     else if (state.view === "settings") renderSettingsView(root);
     else renderHome(root);
+    window.SSSAuth?.syncSubscribeButtons();
   }
 
   /* ---------------- Event Wiring & Bootstrap ---------------- */
@@ -2291,7 +2431,20 @@
       }
     });
 
-    // Load live channel data + periodic background refresh
+    // Load live channel data + Auth initialization + periodic background refresh
+    window.SSSAuth?.init({
+      resolveBase: () => detectApiBase(),
+      onAuthChange: (sess) => {
+        if (sess?.token) loadUserLibraryFromBackend();
+        else {
+          clearPrivateUserState();
+          render();
+        }
+      },
+      onReady: (sess) => {
+        if (sess?.token) loadUserLibraryFromBackend();
+      }
+    });
     loadChannelData(false);
     setInterval(() => loadChannelData(true), AUTO_REFRESH_MS);
   });

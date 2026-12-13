@@ -1685,6 +1685,7 @@ button, input, select, textarea { font: inherit; }
   .btn-header-apk { padding: 5px 9px; font-size: 0.74rem; }
   .search-form { order: 4; flex: 1 1 100%; max-width: 100%; }
   .btn-subscribe { padding: 6px 10px; font-size: 0.74rem; }
+  .btn-account-pill { padding: 5px 10px; font-size: 0.74rem; }
   .btn-menu-trigger { padding: 6px 10px; font-size: 0.74rem; }
   .hero-section { padding: 16px; border-radius: 20px; }
   .hero-logo-ring { width: 62px; height: 62px; }

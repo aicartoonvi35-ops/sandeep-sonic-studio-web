@@ -13,12 +13,14 @@
     playlists: [],
     videoToPlaylists: {},
     channel: null,
-    bookmarks: new Set(safeParse("sss_book_bookmarks", [])),
+    bookmarks: new Set(),
     transcripts: safeParse("sss_book_transcripts", {}),
-    customLyrics: safeParse("sss_book_custom_lyrics", {}),
+    customLyrics: {},
     transcriptLoading: new Set(),
     editingLyricsId: null,
     activeCat: "all",
+    lyricsFilter: "all", // "all" | "with_lyrics" | "custom"
+    sortMode: "newest", // "newest" | "most_viewed"
     search: "",
     view: "toc", // "toc" | "page" | "bookmarks" | "fullbook"
     activeChapterId: null,
@@ -214,6 +216,14 @@
         window.classifyVideoCategories(v, bookState.playlists, bookState.videoToPlaylists).includes(bookState.activeCat)
       );
     }
+    if (bookState.lyricsFilter === "with_lyrics") {
+      list = list.filter((v) => Boolean(bookState.customLyrics[v.id] || bookState.transcripts[v.id]?.text));
+    } else if (bookState.lyricsFilter === "custom") {
+      list = list.filter((v) => Boolean(bookState.customLyrics[v.id]));
+    }
+    if (bookState.sortMode === "most_viewed") {
+      list.sort((a, b) => Number(b.viewCount || 0) - Number(a.viewCount || 0));
+    }
     const q = bookState.search.trim().toLowerCase();
     if (q) {
       list = list.filter((v) => {
@@ -224,10 +234,54 @@
     return list;
   }
 
+  function clearPrivateBookState() {
+    bookState.bookmarks = new Set();
+    bookState.customLyrics = {};
+    bookState.editingLyricsId = null;
+    if (bookState.lyricsFilter === "custom") bookState.lyricsFilter = "all";
+    if (bookState.view === "bookmarks") bookState.view = "toc";
+  }
+
+  async function loadBookLibraryFromBackend() {
+    if (!window.SSSAuth?.isLoggedIn()) {
+      clearPrivateBookState();
+      render();
+      return;
+    }
+    try {
+      const res = await window.SSSAuth.authFetch("/api/user/library");
+      const lib = res.library || {};
+      bookState.bookmarks = new Set(Array.isArray(lib.bookBookmarks) ? lib.bookBookmarks : []);
+      bookState.customLyrics = lib.bookCustomLyrics && typeof lib.bookCustomLyrics === "object" ? lib.bookCustomLyrics : {};
+      render();
+    } catch {
+      // ignore if token invalid
+    }
+  }
+
+  async function syncBookStateToBackend() {
+    if (!window.SSSAuth?.isLoggedIn()) return;
+    try {
+      await window.SSSAuth.authFetch("/api/user/book-state", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookBookmarks: [...bookState.bookmarks],
+          bookCustomLyrics: bookState.customLyrics
+        })
+      });
+    } catch {
+      // ignore offline transient error
+    }
+  }
+
   function toggleBookmark(id) {
+    if (!window.SSSAuth?.requireAuth("Please Sign In or Create an Account to save Bookmarks.", () => toggleBookmark(id))) {
+      return;
+    }
     if (bookState.bookmarks.has(id)) bookState.bookmarks.delete(id);
     else bookState.bookmarks.add(id);
-    persist("sss_book_bookmarks", [...bookState.bookmarks]);
+    syncBookStateToBackend();
     render();
   }
 
@@ -505,20 +559,26 @@
       }
     });
     page.querySelector("#editLyricsBtn").addEventListener("click", () => {
+      if (!window.SSSAuth?.requireAuth("Please Sign In to edit and save your custom Bhajan lyrics.", () => {
+        bookState.editingLyricsId = video.id;
+        render();
+      })) return;
       bookState.editingLyricsId = isEditing ? null : video.id;
       render();
     });
     page.querySelector("#saveCustomLyricsBtn")?.addEventListener("click", () => {
+      if (!window.SSSAuth?.requireAuth("Sign In required to save custom lyrics.")) return;
       const val = page.querySelector("#lyricsTextarea").value.trim();
       if (val) bookState.customLyrics[video.id] = val;
       else delete bookState.customLyrics[video.id];
-      persist("sss_book_custom_lyrics", bookState.customLyrics);
+      syncBookStateToBackend();
       bookState.editingLyricsId = null;
       render();
     });
     page.querySelector("#resetCustomLyricsBtn")?.addEventListener("click", () => {
+      if (!window.SSSAuth?.requireAuth("Sign In required to update saved lyrics.")) return;
       delete bookState.customLyrics[video.id];
-      persist("sss_book_custom_lyrics", bookState.customLyrics);
+      syncBookStateToBackend();
       bookState.editingLyricsId = null;
       render();
     });
@@ -589,6 +649,103 @@
     root.appendChild(wrap);
   }
 
+  /* ---------------- Nested Submenu for Bhajan Book (Zero Toolbar Duplicates) ---------------- */
+
+  const BOOK_MENU_GROUPS = [
+    {
+      title: "Reading & Lyrics Filter",
+      icon: "📖",
+      items: [
+        { id: "with_lyrics", label: "Chapters with Sung Lyrics", icon: "🎵" },
+        { id: "custom_lyrics", label: "My Custom Edited Lyrics", icon: "✍" },
+        { id: "reset_filters", label: "Reset Book Filters", icon: "↺" }
+      ]
+    },
+    {
+      title: "Video Chapter Sort",
+      icon: "🎬",
+      items: [
+        { id: "sort_newest", label: "Latest Uploaded Chapters", icon: "✨" },
+        { id: "sort_most_viewed", label: "Most Viewed Bhajan Chapters", icon: "🔥" }
+      ]
+    },
+    {
+      title: "Channel & Legal",
+      icon: "🌐",
+      items: [
+        { id: "visit_website", label: "Visit Official Website", icon: "🌐" },
+        { id: "visit_youtube", label: "Open YouTube Channel", icon: "📺" },
+        { id: "privacy", label: "Privacy Policy", icon: "📄" }
+      ]
+    }
+  ];
+
+  function openBookMenu() {
+    const overlay = document.getElementById("bookMenuOverlay");
+    const grid = document.getElementById("bookMenuGrid");
+    if (!overlay || !grid) return;
+    const isActive = (id) =>
+      (id === "with_lyrics" && bookState.lyricsFilter === "with_lyrics") ||
+      (id === "custom_lyrics" && bookState.lyricsFilter === "custom") ||
+      (id === "sort_newest" && bookState.sortMode === "newest") ||
+      (id === "sort_most_viewed" && bookState.sortMode === "most_viewed");
+
+    window.SSSAuth?.renderNestedMenu(grid, BOOK_MENU_GROUPS, handleBookMenuAction, isActive);
+    overlay.classList.remove("hidden");
+    document.getElementById("bookMenuBtn")?.setAttribute("aria-expanded", "true");
+  }
+
+  function closeBookMenu() {
+    document.getElementById("bookMenuOverlay")?.classList.add("hidden");
+    document.getElementById("bookMenuBtn")?.setAttribute("aria-expanded", "false");
+  }
+
+  function handleBookMenuAction(id) {
+    closeBookMenu();
+    if (id === "with_lyrics") {
+      bookState.lyricsFilter = "with_lyrics";
+      bookState.view = "toc";
+      render();
+      return;
+    }
+    if (id === "custom_lyrics") {
+      window.SSSAuth?.requireAuth("Please Sign In to view your Custom Edited Bhajan Lyrics.", () => {
+        bookState.lyricsFilter = "custom";
+        bookState.view = "toc";
+        render();
+      });
+      return;
+    }
+    if (id === "reset_filters") {
+      bookState.lyricsFilter = "all";
+      bookState.sortMode = "newest";
+      bookState.activeCat = "all";
+      bookState.search = "";
+      bookState.view = "toc";
+      render();
+      return;
+    }
+    if (id === "sort_newest" || id === "sort_most_viewed") {
+      bookState.sortMode = id === "sort_most_viewed" ? "most_viewed" : "newest";
+      bookState.view = "toc";
+      render();
+      return;
+    }
+    if (id === "visit_website") {
+      const target = (localStorage.getItem("sss_website_url") || CFG.OFFICIAL_WEBSITE_URL || "").trim();
+      if (target) window.open(target, "_blank", "noopener,noreferrer");
+      else window.alert("Official Website URL is not configured yet.");
+      return;
+    }
+    if (id === "visit_youtube") {
+      window.open(CFG.CHANNEL_URL || "https://www.youtube.com/@SandeepSonicStudio", "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (id === "privacy") {
+      window.location.href = "./privacy.html";
+    }
+  }
+
   function render() {
     const root = document.getElementById("bookApp");
     if (!root) return;
@@ -604,7 +761,21 @@
 
     if (bookState.view === "page") renderReaderPage(root);
     else if (bookState.view === "fullbook") renderFullBookView(root);
-    else renderToc(root);
+    else if (bookState.view === "bookmarks" && !window.SSSAuth?.isLoggedIn()) {
+      const gate = document.createElement("div");
+      gate.className = "book-page";
+      gate.innerHTML = `
+        <h2>🔐 Sign In Required for Bookmarks</h2>
+        <p style="color:var(--muted);">Reading chapters and watching Bhajan videos are always available without login. Sign in to save and view your personal Bookmarks.</p>
+        <button type="button" class="btn-primary" id="bookGateLoginBtn">Sign In / Create Account</button>
+      `;
+      gate.querySelector("#bookGateLoginBtn").addEventListener("click", () => {
+        window.SSSAuth?.openAuthModal({ mode: "login", reason: "Sign in to view your saved Bhajan Bookmarks." });
+      });
+      root.appendChild(gate);
+    } else renderToc(root);
+
+    window.SSSAuth?.syncSubscribeButtons();
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -630,11 +801,36 @@
       applyFont();
     });
     document.getElementById("bookmarksTabBtn")?.addEventListener("click", () => {
+      if (!window.SSSAuth?.requireAuth("Please Sign In to view your saved Bookmarks.", () => {
+        bookState.view = "bookmarks";
+        document.getElementById("bookmarksTabBtn").classList.add("active");
+        render();
+      })) return;
       bookState.view = bookState.view === "bookmarks" ? "toc" : "bookmarks";
       document.getElementById("bookmarksTabBtn").classList.toggle("active", bookState.view === "bookmarks");
       render();
     });
     document.getElementById("printBookBtn")?.addEventListener("click", () => window.print());
+    document.getElementById("bookMenuBtn")?.addEventListener("click", openBookMenu);
+    document.getElementById("closeBookMenuBtn")?.addEventListener("click", closeBookMenu);
+    document.getElementById("bookMenuBackdrop")?.addEventListener("click", closeBookMenu);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeBookMenu();
+    });
+
+    window.SSSAuth?.init({
+      resolveBase: () => resolveApiBase(),
+      onAuthChange: (sess) => {
+        if (sess?.token) loadBookLibraryFromBackend();
+        else {
+          clearPrivateBookState();
+          render();
+        }
+      },
+      onReady: (sess) => {
+        if (sess?.token) loadBookLibraryFromBackend();
+      }
+    });
 
     loadBookData(false);
     setInterval(() => loadBookData(true), 15 * 60 * 1000);
