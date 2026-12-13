@@ -586,6 +586,14 @@
           frameborder="0"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowfullscreen></iframe>`;
+      if (!state.hasTriggeredPlayForCurrent) {
+        state.hasTriggeredPlayForCurrent = true;
+        recordRealPlaybackStart(video);
+      }
+      if (!hasStandaloneMp3(video)) {
+        document.getElementById("mp3PlayPauseBtn").textContent = "Pause Audio";
+        document.getElementById("mp3StatusText").textContent = "Playing audio...";
+      }
       return;
     }
 
@@ -615,6 +623,15 @@
               state.hasTriggeredPlayForCurrent = true;
               recordRealPlaybackStart(state.currentVideo);
             }
+            if (!hasStandaloneMp3(state.currentVideo)) {
+              document.getElementById("mp3PlayPauseBtn").textContent = "Pause Audio";
+              document.getElementById("mp3StatusText").textContent = "Playing audio...";
+            }
+          } else if (e.data === window.YT.PlayerState.PAUSED) {
+            if (!hasStandaloneMp3(state.currentVideo)) {
+              document.getElementById("mp3PlayPauseBtn").textContent = "Play Audio";
+              document.getElementById("mp3StatusText").textContent = "Paused";
+            }
           } else if (e.data === window.YT.PlayerState.ENDED) {
             playNextInQueue();
           }
@@ -626,6 +643,10 @@
     });
   }
 
+  function hasStandaloneMp3(video) {
+    return Boolean(video && state.mediaCatalog[video.id]?.mp3Url);
+  }
+
   function startYtProgressPolling() {
     clearInterval(state.ytTickTimer);
     state.ytTickTimer = setInterval(() => {
@@ -634,10 +655,17 @@
       const dur = Number(state.ytPlayer.getDuration() || state.currentVideo?.durationSeconds || 0);
       if (dur > 0) {
         const pct = Math.min(100, Math.round((cur / dur) * 100));
+        const timeStr = `${formatDuration(cur)} / ${formatDuration(dur)}`;
         const seek = document.getElementById("ytSeekBar");
         if (seek) seek.value = String(pct);
         const disp = document.getElementById("ytTimeDisplay");
-        if (disp) disp.textContent = `${formatDuration(cur)} / ${formatDuration(dur)}`;
+        if (disp) disp.textContent = timeStr;
+        if (!hasStandaloneMp3(state.currentVideo)) {
+          const mp3Seek = document.getElementById("mp3SeekBar");
+          if (mp3Seek) mp3Seek.value = String(pct);
+          const mp3Disp = document.getElementById("mp3TimeDisplay");
+          if (mp3Disp) mp3Disp.textContent = timeStr;
+        }
         if (cur > 2 && state.currentVideo) {
           savePlaybackProgress(state.currentVideo.id, cur, dur);
         }
@@ -662,18 +690,25 @@
       `;
     }
 
-    // Option 1 (MP3) availability
+    // Option 1 (MP3) audio player setup
     document.getElementById("mp3ThumbImg").src = video.highThumbnailUrl || video.thumbnailUrl;
     document.getElementById("mp3TrackTitle").textContent = video.title;
     const mp3Controls = document.getElementById("mp3ControlsBox");
     const mp3Unavail = document.getElementById("mp3UnavailableBox");
     const mp3Status = document.getElementById("mp3StatusText");
     const mp3Dl = document.getElementById("mp3DownloadBtn");
+    const mp3Btn = document.getElementById("mp3PlayPauseBtn");
+    const mp3Seek = document.getElementById("mp3SeekBar");
+    const mp3Time = document.getElementById("mp3TimeDisplay");
     const audio = document.getElementById("htmlAudioPlayer");
+
+    mp3Controls.classList.remove("hidden");
+    mp3Btn.textContent = "Play Audio";
+    if (mp3Seek) mp3Seek.value = "0";
+    if (mp3Time) mp3Time.textContent = `0:00 / ${video.durationSeconds ? formatDuration(video.durationSeconds) : "0:00"}`;
 
     if (media && media.mp3Url) {
       mp3Status.textContent = "Authorized studio MP3 audio stream ready.";
-      mp3Controls.classList.remove("hidden");
       audio.src = media.mp3Url;
       if (media.mp3Downloadable !== false) {
         mp3Dl.href = media.mp3Url;
@@ -681,19 +716,14 @@
       } else {
         mp3Dl.classList.add("hidden");
       }
+      mp3Unavail.classList.remove("hidden");
       mp3Unavail.innerHTML = `<span>Official authorized audio provided by Sandeep Sonic Studio.</span>`;
     } else {
-      mp3Status.textContent = "No standalone MP3 file is attached to this release.";
-      mp3Controls.classList.add("hidden");
+      mp3Status.textContent = "Ready to play audio";
       audio.removeAttribute("src");
       mp3Dl.classList.add("hidden");
-      mp3Unavail.innerHTML = `
-        <span>To respect YouTube terms, audio for this release streams directly through the official YouTube player instead of third-party extraction.</span>
-        <button type="button" class="btn-gold-sm" id="switchToOfficialYtBtn">Play in Official YouTube Player</button>
-      `;
-      mp3Unavail.querySelector("#switchToOfficialYtBtn")?.addEventListener("click", () => {
-        setPlayerMode("mp4", true);
-      });
+      mp3Unavail.classList.add("hidden");
+      mp3Unavail.innerHTML = "";
     }
   }
 
@@ -710,14 +740,31 @@
       mp3Tab.setAttribute("aria-selected", "true");
       mp4Tab.setAttribute("aria-selected", "false");
       mp3Stage.classList.remove("hidden");
-      mp4Stage.classList.add("hidden");
-      if (state.ytPlayer?.pauseVideo) state.ytPlayer.pauseVideo();
+
+      if (hasStandaloneMp3(state.currentVideo)) {
+        mp4Stage.classList.remove("audio-stream-dock");
+        mp4Stage.classList.add("hidden");
+        if (state.ytPlayer?.pauseVideo) state.ytPlayer.pauseVideo();
+      } else {
+        // Keep official YouTube player active in compact audio-listening dock so audio plays cleanly
+        mp4Stage.classList.remove("hidden");
+        mp4Stage.classList.add("audio-stream-dock");
+        const isYtPlaying =
+          state.ytPlayer?.getPlayerState &&
+          state.ytPlayer.getPlayerState() === window.YT?.PlayerState?.PLAYING;
+        if (isYtPlaying) {
+          document.getElementById("mp3PlayPauseBtn").textContent = "Pause Audio";
+          document.getElementById("mp3StatusText").textContent = "Playing audio...";
+        }
+        if (autoPlayVideo) startVideoPlayback();
+      }
     } else {
       mp4Tab.classList.add("active");
       mp3Tab.classList.remove("active");
       mp4Tab.setAttribute("aria-selected", "true");
       mp3Tab.setAttribute("aria-selected", "false");
       mp4Stage.classList.remove("hidden");
+      mp4Stage.classList.remove("audio-stream-dock");
       mp3Stage.classList.add("hidden");
       const audio = document.getElementById("htmlAudioPlayer");
       if (audio) audio.pause();
@@ -2104,19 +2151,37 @@
       if (state.ytPlayer?.setVolume) state.ytPlayer.setVolume(Number(e.target.value));
     });
 
-    // HTML5 MP3 Audio Controls
+    // MP3 Audio Listening Controls (supports both standalone MP3 & YouTube audio stream)
     const audio = document.getElementById("htmlAudioPlayer");
     if (audio) {
       document.getElementById("mp3PlayPauseBtn")?.addEventListener("click", () => {
-        if (audio.paused) audio.play().catch(() => {});
-        else audio.pause();
+        if (hasStandaloneMp3(state.currentVideo)) {
+          if (audio.paused) audio.play().catch(() => {});
+          else audio.pause();
+        } else {
+          if (!document.getElementById("playerThumbCover").classList.contains("hidden")) {
+            startVideoPlayback();
+            return;
+          }
+          if (state.ytPlayer?.getPlayerState) {
+            const st = state.ytPlayer.getPlayerState();
+            if (st === window.YT?.PlayerState?.PLAYING) state.ytPlayer.pauseVideo();
+            else state.ytPlayer.playVideo();
+          } else {
+            startVideoPlayback();
+          }
+        }
       });
       audio.addEventListener("play", () => {
         document.getElementById("mp3PlayPauseBtn").textContent = "Pause Audio";
+        document.getElementById("mp3StatusText").textContent = "Playing audio...";
         if (state.currentVideo) recordRealPlaybackStart(state.currentVideo);
       });
       audio.addEventListener("pause", () => {
         document.getElementById("mp3PlayPauseBtn").textContent = "Play Audio";
+        if (hasStandaloneMp3(state.currentVideo)) {
+          document.getElementById("mp3StatusText").textContent = "Paused";
+        }
       });
       audio.addEventListener("timeupdate", () => {
         if (audio.duration) {
@@ -2125,10 +2190,19 @@
         }
       });
       document.getElementById("mp3SeekBar")?.addEventListener("input", (e) => {
-        if (audio.duration) audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
+        if (hasStandaloneMp3(state.currentVideo)) {
+          if (audio.duration) audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
+        } else if (state.ytPlayer?.getDuration && state.ytPlayer?.seekTo) {
+          const dur = state.ytPlayer.getDuration();
+          state.ytPlayer.seekTo((Number(e.target.value) / 100) * dur, true);
+        }
       });
       document.getElementById("mp3VolumeBar")?.addEventListener("input", (e) => {
-        audio.volume = Number(e.target.value) / 100;
+        if (hasStandaloneMp3(state.currentVideo)) {
+          audio.volume = Number(e.target.value) / 100;
+        } else if (state.ytPlayer?.setVolume) {
+          state.ytPlayer.setVolume(Number(e.target.value));
+        }
       });
     }
 

@@ -1244,6 +1244,39 @@ button, input, select, textarea { font: inherit; }
 .mp3-info h3 { margin: 6px 0 4px; font-size: 1.05rem; }
 .mp3-download-row { margin-top: 10px; }
 
+#mp4Stage.audio-stream-dock {
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+#mp4Stage.audio-stream-dock::before {
+  content: "Audio Stream Active";
+  color: var(--gold-soft);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+#mp4Stage.audio-stream-dock .yt-custom-bar,
+#mp4Stage.audio-stream-dock .media-availability-box {
+  display: none;
+}
+#mp4Stage.audio-stream-dock .player-aspect {
+  width: 200px;
+  height: 112px;
+  aspect-ratio: auto;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+#mp4Stage.audio-stream-dock .hero-play-btn {
+  padding: 6px 12px;
+  font-size: 0.76rem;
+}
+
 .player-meta-card {
   margin-top: 14px;
   background: var(--surface);
