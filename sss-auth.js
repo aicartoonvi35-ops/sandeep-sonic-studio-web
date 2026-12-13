@@ -50,6 +50,21 @@
     }
   }
 
+  function validatePasswordPair(pw, confirmPw) {
+    const p = String(pw || "");
+    const c = String(confirmPw || "");
+    if (p.length < 8 || p.length > 128) {
+      return "Password must be at least 8 characters long.";
+    }
+    if (!/[A-Z]/.test(p) || !/[a-z]/.test(p) || !/\d/.test(p) || !/[^A-Za-z0-9]/.test(p)) {
+      return "Password must mix uppercase (A-Z), lowercase (a-z), number (0-9), and special character (@#$!...).";
+    }
+    if (p !== c) {
+      return "Passwords do not match. Please enter the same password twice.";
+    }
+    return "";
+  }
+
   function esc(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -367,9 +382,11 @@
       bodyHtml = `
         ${googleHtml}
         <form class="sss-auth-form" id="sssRegForm">
-          <input type="text" class="sss-auth-input" id="sssRegName" placeholder="Full Name" required maxlength="80" autocomplete="name" />
-          <input type="email" class="sss-auth-input" id="sssRegEmail" placeholder="Email Address (1 Email = 1 Account)" required autocomplete="email" />
-          <input type="password" class="sss-auth-input" id="sssRegPass" placeholder="Create Password (min 8 chars)" required minlength="8" autocomplete="new-password" />
+          <input type="text" class="sss-auth-input" id="sssRegName" value="${esc(authState.draftRegName || "")}" placeholder="Full Name" required maxlength="80" autocomplete="name" />
+          <input type="email" class="sss-auth-input" id="sssRegEmail" value="${esc(authState.draftRegEmail || "")}" placeholder="Email Address (1 Email = 1 Account)" required autocomplete="email" />
+          <input type="password" class="sss-auth-input" id="sssRegPass" placeholder="Create Password (min 8: A-Z, a-z, 0-9, @#$)" required minlength="8" autocomplete="new-password" />
+          <input type="password" class="sss-auth-input" id="sssRegPassConfirm" placeholder="Confirm Password (enter same password again)" required minlength="8" autocomplete="new-password" />
+          <div style="font-size:0.78rem;opacity:0.82;line-height:1.4;">Password rule: minimum 8 characters with Capital (A-Z), Small (a-z), Number (0-9) &amp; Special symbol (@#$!%).</div>
           <button type="submit" class="sss-auth-submit" id="sssRegSubmitBtn">Send Real Email Verification OTP</button>
         </form>
       `;
@@ -395,7 +412,9 @@
         <form class="sss-auth-form" id="sssResetConfirmForm">
           <p style="margin:0;font-size:0.86rem;">Resetting password for existing account: <strong>${esc(authState.resetEmailTarget)}</strong></p>
           <input type="text" class="sss-auth-input" id="sssResetOtp" placeholder="6-digit Email OTP" required pattern="\\d{6}" maxlength="6" inputmode="numeric" />
-          <input type="password" class="sss-auth-input" id="sssResetNewPass" placeholder="New Password (min 8 chars)" required minlength="8" autocomplete="new-password" />
+          <input type="password" class="sss-auth-input" id="sssResetNewPass" placeholder="New Password (min 8: A-Z, a-z, 0-9, @#$)" required minlength="8" autocomplete="new-password" />
+          <input type="password" class="sss-auth-input" id="sssResetNewPassConfirm" placeholder="Confirm New Password (re-enter password)" required minlength="8" autocomplete="new-password" />
+          <div style="font-size:0.78rem;opacity:0.82;line-height:1.4;">Password rule: minimum 8 characters with Capital (A-Z), Small (a-z), Number (0-9) &amp; Special symbol (@#$!%).</div>
           <button type="submit" class="sss-auth-submit">Verify OTP &amp; Update Password</button>
         </form>
       `;
@@ -405,7 +424,8 @@
           <input type="text" class="sss-auth-input" id="sssPhoneName" placeholder="Full Name" required maxlength="80" />
           <input type="email" class="sss-auth-input" id="sssPhoneEmail" placeholder="Email Address (1 Email = 1 Account)" required />
           <input type="tel" class="sss-auth-input" id="sssPhoneNumber" placeholder="Mobile Number (e.g. +9198XXXXXXXX)" required />
-          <input type="password" class="sss-auth-input" id="sssPhonePass" placeholder="Create Password (min 8 chars)" required minlength="8" />
+          <input type="password" class="sss-auth-input" id="sssPhonePass" placeholder="Create Password (min 8: A-Z, a-z, 0-9, @#$)" required minlength="8" />
+          <input type="password" class="sss-auth-input" id="sssPhonePassConfirm" placeholder="Confirm Password (enter same password again)" required minlength="8" />
           <button type="submit" class="sss-auth-submit">Send Real SMS OTP</button>
         </form>
       `;
@@ -466,15 +486,26 @@
 
     card.querySelector("#sssRegForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const name = card.querySelector("#sssRegName").value.trim();
       const email = card.querySelector("#sssRegEmail").value.trim();
+      const password = card.querySelector("#sssRegPass").value;
+      const confirmPassword = card.querySelector("#sssRegPassConfirm").value;
+      authState.draftRegName = name;
+      authState.draftRegEmail = email;
+      const pwErr = validatePasswordPair(password, confirmPassword);
+      if (pwErr) {
+        renderAuthModal("register", reason, { type: "err", text: pwErr });
+        return;
+      }
       try {
         const res = await authFetch("/api/auth/register/request-otp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: card.querySelector("#sssRegName").value,
+            name,
             email,
-            password: card.querySelector("#sssRegPass").value,
+            password,
+            confirmPassword,
           }),
         });
         authState.pendingEmailForOtp = email;
@@ -519,6 +550,13 @@
 
     card.querySelector("#sssResetConfirmForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const newPassword = card.querySelector("#sssResetNewPass").value;
+      const confirmPassword = card.querySelector("#sssResetNewPassConfirm").value;
+      const pwErr = validatePasswordPair(newPassword, confirmPassword);
+      if (pwErr) {
+        renderAuthModal("reset_confirm", reason, { type: "err", text: pwErr });
+        return;
+      }
       try {
         const res = await authFetch("/api/auth/password/reset", {
           method: "POST",
@@ -526,7 +564,8 @@
           body: JSON.stringify({
             email: authState.resetEmailTarget,
             otp: card.querySelector("#sssResetOtp").value,
-            newPassword: card.querySelector("#sssResetNewPass").value,
+            newPassword,
+            confirmPassword,
           }),
         });
         renderAuthModal("login", reason, { type: "ok", text: res.message });
@@ -538,6 +577,13 @@
     card.querySelector("#sssPhoneRegForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const phone = card.querySelector("#sssPhoneNumber").value.trim();
+      const password = card.querySelector("#sssPhonePass").value;
+      const confirmPassword = card.querySelector("#sssPhonePassConfirm").value;
+      const pwErr = validatePasswordPair(password, confirmPassword);
+      if (pwErr) {
+        renderAuthModal("phone", reason, { type: "err", text: pwErr });
+        return;
+      }
       try {
         const res = await authFetch("/api/auth/phone/request-otp", {
           method: "POST",
@@ -546,7 +592,8 @@
             name: card.querySelector("#sssPhoneName").value,
             email: card.querySelector("#sssPhoneEmail").value,
             phone,
-            password: card.querySelector("#sssPhonePass").value,
+            password,
+            confirmPassword,
           }),
         });
         authState.pendingPhoneForOtp = phone;
