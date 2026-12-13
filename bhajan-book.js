@@ -779,6 +779,12 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("sw.js", { updateViaCache: "none" })
+        .then((reg) => reg.update().catch(() => {}))
+        .catch(() => {});
+    }
     applyTheme(bookState.theme);
     applyFont();
 

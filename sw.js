@@ -1,4 +1,4 @@
-const CACHE_NAME = "sss-shell-v11";
+const CACHE_NAME = "sss-shell-v12";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,9 @@ const SHELL_ASSETS = [
   "./categories.js",
   "./sss-auth.js?v=1",
   "./app.js?v=11",
+  "./bhajan-book.html",
+  "./bhajan-book.css?v=3",
+  "./bhajan-book.js?v=7",
   "./manifest.webmanifest",
   "./assets/logo.jpg",
   "./assets/favicon-32.png",
@@ -35,8 +38,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
 
-  // Never serve stale fake API errors; always hit network for /api/*
-  if (url.pathname.includes("/api/")) {
+  // Always hit network for /api/* and never serve stale downloads
+  if (url.pathname.includes("/api/") || url.pathname.includes("/downloads/")) {
     event.respondWith(
       fetch(event.request).catch(() =>
         new Response(
@@ -48,6 +51,28 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Network-First for HTML navigations, JS, CSS, and JSON so updates show immediately on every device
+  const isDynamicAppFile =
+    event.request.mode === "navigate" ||
+    /\.(?:html|js|css|webmanifest)(?:\?|$)/i.test(url.pathname + url.search) ||
+    url.pathname.endsWith("/");
+
+  if (isDynamicAppFile) {
+    event.respondWith(
+      fetch(event.request, { cache: "no-cache" })
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Cache-First for static image/icon assets with background refresh
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

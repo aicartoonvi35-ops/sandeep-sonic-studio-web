@@ -2220,9 +2220,12 @@
   document.addEventListener("DOMContentLoaded", () => {
     applyTheme(state.theme);
 
-    // Register PWA Service Worker
+    // Register PWA Service Worker with immediate update check
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
+      navigator.serviceWorker
+        .register("sw.js", { updateViaCache: "none" })
+        .then((reg) => reg.update().catch(() => {}))
+        .catch(() => {});
     }
 
     window.addEventListener("beforeinstallprompt", (e) => {
