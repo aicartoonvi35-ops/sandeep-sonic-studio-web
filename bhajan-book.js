@@ -101,16 +101,21 @@
     try {
       const base = await resolveApiBase();
       const q = force ? "&refresh=1" : "";
-      const [vRes, plRes, mapRes] = await Promise.all([
+      const [vRes, plRes, mapRes, preLyrics] = await Promise.all([
         fetch(`${base}/api/videos/all?maxPages=10${q}`).then((r) => r.json()),
         fetch(`${base}/api/playlists?maxResults=50${q}`).then((r) => r.json()).catch(() => ({ items: [] })),
-        fetch(`${base}/api/playlist-map${force ? "?refresh=1" : ""}`).then((r) => r.json()).catch(() => ({ videoToPlaylists: {} }))
+        fetch(`${base}/api/playlist-map${force ? "?refresh=1" : ""}`).then((r) => r.json()).catch(() => ({ videoToPlaylists: {} })),
+        fetch("./data/bhajan-lyrics.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
       ]);
       if (!vRes || vRes.error) throw new Error(vRes?.error || "Unable to fetch Bhajan Book chapters.");
       bookState.channel = vRes.channel || null;
       bookState.videos = vRes.items || [];
       bookState.playlists = plRes.items || [];
       bookState.videoToPlaylists = mapRes.videoToPlaylists || {};
+      if (preLyrics && typeof preLyrics === "object") {
+        bookState.transcripts = { ...preLyrics, ...bookState.transcripts };
+        persist("sss_book_transcripts", bookState.transcripts);
+      }
       persist("sss_book_cache", {
         channel: bookState.channel,
         videos: bookState.videos,
