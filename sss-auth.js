@@ -129,8 +129,9 @@
         .sss-submenu-item.active { border-color: #ff8c1a; background: rgba(255,140,26,0.18); }
         [data-book-theme="parchment"] .sss-submenu-item { border-color: rgba(120,70,20,0.22); background: rgba(255,255,255,0.6); }
 
-        .btn-account-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(246,196,83,0.45); background: rgba(246,196,83,0.12); color: inherit; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
-        .btn-account-pill:hover { border-color: #f6c453; background: rgba(246,196,83,0.24); }
+        .btn-account-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1.5px solid rgba(246,196,83,0.68); background: linear-gradient(135deg, rgba(99,102,241,0.34) 0%, rgba(168,85,247,0.28) 100%); color: #fff8e7; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 4px 14px rgba(124,58,237,0.24), inset 0 1px 0 rgba(255,255,255,0.24); transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease; }
+        .btn-account-pill:hover { transform: translateY(-1.5px); border-color: #f6c453; background: linear-gradient(135deg, rgba(124,58,237,0.52) 0%, rgba(246,196,83,0.34) 100%); box-shadow: 0 7px 18px rgba(124,58,237,0.35), inset 0 1px 0 rgba(255,255,255,0.3); }
+        [data-theme="light"] .btn-account-pill, [data-interface-design="lotus_daylight"] .btn-account-pill, [data-book-theme="parchment"] .btn-account-pill { background: linear-gradient(135deg, #3b1d70 0%, #6d28d9 100%); color: #fffaf0; border-color: rgba(246,196,83,0.85); box-shadow: 0 4px 12px rgba(76,29,149,0.22); }
         .btn-subscribe.is-subscribed { background: linear-gradient(135deg, #1b7f4b, #159957) !important; color: #ffffff !important; border-color: rgba(72,224,138,0.6) !important; }
 
         .sss-auth-overlay { position: fixed; inset: 0; z-index: 260; display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -650,11 +651,22 @@
       const subWrap = document.createElement("div");
       subWrap.className = "sss-submenu-items";
       group.items.forEach((item) => {
-        const subBtn = document.createElement("button");
-        subBtn.type = "button";
+        const subBtn = item.href ? document.createElement("a") : document.createElement("button");
+        if (item.href) {
+          subBtn.href = item.href;
+          subBtn.target = "_blank";
+          subBtn.rel = "noopener noreferrer";
+          subBtn.style.textDecoration = "none";
+        } else {
+          subBtn.type = "button";
+        }
+        if (item.isSubscribeBtn) {
+          subBtn.setAttribute("data-yt-subscribe-btn", "");
+          subBtn.setAttribute("data-default-label", item.label);
+        }
         const active = typeof activeCheckFn === "function" && activeCheckFn(item.id);
-        subBtn.className = `sss-submenu-item ${active ? "active" : ""}`;
-        subBtn.innerHTML = `<span>${item.icon || "•"}</span><span>${esc(item.label)}</span>`;
+        subBtn.className = `sss-submenu-item ${item.isSubscribeBtn ? "btn-subscribe" : ""} ${active ? "active" : ""}`;
+        subBtn.innerHTML = `<span>${item.icon || "•"}</span><span ${item.isSubscribeBtn ? "data-sub-label" : ""}>${esc(item.label)}</span>`;
         subBtn.addEventListener("click", () => onItemClick(item.id));
         subWrap.appendChild(subBtn);
       });

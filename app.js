@@ -12,6 +12,7 @@
     resolvedApiBase: "",
     officialWebsiteUrl: localStorage.getItem("sss_website_url") || CFG.OFFICIAL_WEBSITE_URL || "",
     theme: localStorage.getItem("sss_theme") || "dark",
+    interfaceDesign: localStorage.getItem("sss_interface_design") || "royal_midnight",
     channel: null,
     videos: [],
     playlists: [],
@@ -131,6 +132,29 @@
     `;
     el.querySelector("#bannerRetryBtn")?.addEventListener("click", () => loadChannelData(true));
     el.querySelector("#bannerSettingsBtn")?.addEventListener("click", () => navigateTo("settings"));
+  }
+
+  const INTERFACE_DESIGNS = [
+    { id: "royal_midnight", label: "Royal Midnight", theme: "dark" },
+    { id: "saffron_temple", label: "Saffron Temple Gold", theme: "dark" },
+    { id: "emerald_vrindavan", label: "Vrindavan Emerald", theme: "dark" },
+    { id: "lotus_daylight", label: "Sacred Lotus Light", theme: "light" }
+  ];
+
+  function applyInterfaceDesign(designId) {
+    const found = INTERFACE_DESIGNS.find((d) => d.id === designId) || INTERFACE_DESIGNS[0];
+    state.interfaceDesign = found.id;
+    document.documentElement.setAttribute("data-interface-design", found.id);
+    applyTheme(found.theme);
+    localStorage.setItem("sss_interface_design", found.id);
+    return found;
+  }
+
+  function cycleInterfaceDesign() {
+    const idx = INTERFACE_DESIGNS.findIndex((d) => d.id === state.interfaceDesign);
+    const next = INTERFACE_DESIGNS[(idx + 1) % INTERFACE_DESIGNS.length];
+    applyInterfaceDesign(next.id);
+    showToast(`🎨 Design: ${next.label}`);
   }
 
   function applyTheme(theme) {
@@ -2088,6 +2112,7 @@
       title: "Platform & Settings",
       icon: "⚙",
       items: [
+        { id: "switch_design", label: "Switch Website Design", icon: "🎨" },
         { id: "settings", label: "App Settings & Theme", icon: "⚙" },
         { id: "privacy", label: "Privacy Policy", icon: "📄" }
       ]
@@ -2096,6 +2121,10 @@
 
   function handleMenuAction(itemId) {
     closePopupMenu();
+    if (itemId === "switch_design") {
+      cycleInterfaceDesign();
+      return;
+    }
     if (itemId === "bhajan_book") {
       window.location.href = "./bhajan-book.html";
       return;
@@ -2166,8 +2195,16 @@
       (state.view === "category_detail" && state.selectedCategory === id) ||
       (id === "collection_playlists" && state.view === "collection" && state.collectionTab === "playlists");
 
+    const curSkin = INTERFACE_DESIGNS.find((d) => d.id === state.interfaceDesign)?.label || "Royal Midnight";
+    const dynamicGroups = POPUP_MENU_GROUPS.map((g) => ({
+      ...g,
+      items: g.items.map((it) =>
+        it.id === "switch_design" ? { ...it, label: `Change Design (${curSkin})` } : it
+      )
+    }));
+
     if (window.SSSAuth?.renderNestedMenu) {
-      window.SSSAuth.renderNestedMenu(grid, POPUP_MENU_GROUPS, handleMenuAction, isActiveCheck);
+      window.SSSAuth.renderNestedMenu(grid, dynamicGroups, handleMenuAction, isActiveCheck);
     }
     overlay.classList.remove("hidden");
     document.getElementById("headerMenuBtn")?.setAttribute("aria-expanded", "true");
@@ -2218,7 +2255,7 @@
   /* ---------------- Event Wiring & Bootstrap ---------------- */
 
   document.addEventListener("DOMContentLoaded", () => {
-    applyTheme(state.theme);
+    applyInterfaceDesign(state.interfaceDesign);
 
     // Register PWA Service Worker with immediate update check
     if ("serviceWorker" in navigator) {

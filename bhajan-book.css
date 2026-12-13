@@ -25,6 +25,30 @@
   --shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
+[data-book-design="kesar_granth"] {
+  --bg: #fcecd2;
+  --paper: #fff8ea;
+  --paper-alt: #f9dfb3;
+  --ink: #381404;
+  --muted: #7c4218;
+  --accent: #c2410c;
+  --accent-bright: #ea580c;
+  --gold: #d97706;
+  --border: rgba(194, 65, 12, 0.26);
+}
+
+[data-book-design="ruby_darbar"] {
+  --bg: #170408;
+  --paper: #260a10;
+  --paper-alt: #361019;
+  --ink: #fff3eb;
+  --muted: #e6baad;
+  --accent: #fbbf24;
+  --accent-bright: #f97316;
+  --gold: #f59e0b;
+  --border: rgba(251, 191, 36, 0.28);
+}
+
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -101,17 +125,26 @@ button, input { font: inherit; }
   color: #fff;
 }
 .book-install-apk {
-  background: linear-gradient(135deg, rgba(246, 196, 83, 0.28) 0%, rgba(217, 119, 6, 0.2) 100%);
-  border: 1.5px solid var(--gold);
+  background: linear-gradient(135deg, rgba(255, 166, 43, 0.34) 0%, rgba(246, 196, 83, 0.2) 55%, rgba(217, 119, 6, 0.28) 100%);
+  border: 1.5px solid rgba(246, 196, 83, 0.85);
   color: var(--ink);
-  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  padding: 7px 14px;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 14px rgba(180, 83, 9, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .book-install-apk:hover {
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
   background: linear-gradient(135deg, var(--gold) 0%, var(--accent-bright) 100%);
   color: #1c0d02;
   border-color: transparent;
-  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.28);
+  box-shadow: 0 7px 18px rgba(217, 119, 6, 0.34);
+}
+#bookMenuBtn {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--accent-bright) 100%);
+  color: #1a0d02;
+  border-color: transparent;
+  padding: 7px 14px;
 }
 
 .book-main { padding: 18px 0 42px; }

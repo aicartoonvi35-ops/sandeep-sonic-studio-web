@@ -19,14 +19,15 @@
   --radius: 18px;
 }
 
-[data-theme="light"] {
+[data-theme="light"],
+[data-interface-design="lotus_daylight"] {
   --bg-deep: #f4efe6;
   --bg: #faf6ee;
-  --bg-purple: #ebe4f7;
-  --surface: rgba(255, 255, 255, 0.88);
+  --bg-purple: #f3e4d7;
+  --surface: rgba(255, 255, 255, 0.9);
   --surface-solid: #ffffff;
-  --surface-alt: rgba(245, 238, 255, 0.92);
-  --glass-border: rgba(168, 110, 16, 0.22);
+  --surface-alt: rgba(249, 238, 224, 0.94);
+  --glass-border: rgba(168, 110, 16, 0.24);
   --glass-border-strong: rgba(197, 130, 20, 0.58);
   --gold: #c98610;
   --gold-soft: #7a4b00;
@@ -36,6 +37,38 @@
   --muted: #575478;
   --shadow: 0 18px 42px rgba(29, 21, 56, 0.12);
   --card-shadow: 0 10px 26px rgba(29, 21, 56, 0.08);
+}
+
+[data-interface-design="saffron_temple"] {
+  --bg-deep: #140507;
+  --bg: #22080d;
+  --bg-purple: #3b1209;
+  --surface: rgba(46, 15, 13, 0.78);
+  --surface-solid: #2b0b09;
+  --surface-alt: rgba(68, 24, 14, 0.84);
+  --glass-border: rgba(255, 209, 102, 0.28);
+  --glass-border-strong: rgba(255, 209, 102, 0.58);
+  --gold: #ffd166;
+  --gold-soft: #ffeab3;
+  --saffron: #ff7b00;
+  --text: #fff7ed;
+  --muted: #e6c2b3;
+}
+
+[data-interface-design="emerald_vrindavan"] {
+  --bg-deep: #031514;
+  --bg: #06211e;
+  --bg-purple: #0b2e38;
+  --surface: rgba(9, 40, 38, 0.78);
+  --surface-solid: #082926;
+  --surface-alt: rgba(14, 52, 56, 0.82);
+  --glass-border: rgba(246, 196, 83, 0.26);
+  --glass-border-strong: rgba(45, 212, 191, 0.54);
+  --gold: #f6c453;
+  --gold-soft: #fde68a;
+  --saffron: #14b8a6;
+  --text: #f0fdfa;
+  --muted: #a7d7d0;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -338,30 +371,38 @@ button, input, select, textarea { font: inherit; }
   gap: 6px;
 }
 .btn-header-apk {
-  background: linear-gradient(135deg, rgba(255, 140, 26, 0.22) 0%, rgba(246, 196, 83, 0.16) 100%);
-  border: 1px solid rgba(246, 196, 83, 0.55);
-  color: #ffe8a3;
-  padding: 7px 13px;
+  background: linear-gradient(135deg, rgba(255, 166, 43, 0.28) 0%, rgba(246, 196, 83, 0.14) 55%, rgba(255, 140, 26, 0.24) 100%);
+  border: 1.5px solid rgba(246, 196, 83, 0.72);
+  color: #fff2c6;
+  padding: 7px 14px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 0.79rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(246, 196, 83, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 4px 14px rgba(246, 196, 83, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
 }
 .btn-header-apk:hover {
-  transform: translateY(-1px);
-  background: linear-gradient(135deg, rgba(255, 140, 26, 0.34) 0%, rgba(246, 196, 83, 0.28) 100%);
-  border-color: var(--gold);
-  box-shadow: 0 6px 18px rgba(246, 196, 83, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-1.5px);
+  background: linear-gradient(135deg, var(--gold) 0%, var(--saffron) 100%);
+  color: #190d02;
+  border-color: transparent;
+  box-shadow: 0 7px 20px rgba(246, 196, 83, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
-[data-theme="light"] .btn-header-apk {
-  background: linear-gradient(135deg, #fff5dc 0%, #fde7b2 100%);
-  border-color: rgba(180, 108, 12, 0.48);
+[data-theme="light"] .btn-header-apk,
+[data-interface-design="lotus_daylight"] .btn-header-apk {
+  background: linear-gradient(135deg, #fff5dc 0%, #fde5a9 100%);
+  border-color: rgba(180, 108, 12, 0.56);
   color: #6b3800;
+}
+[data-theme="light"] .btn-header-apk:hover,
+[data-interface-design="lotus_daylight"] .btn-header-apk:hover {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--saffron) 100%);
+  color: #190d02;
 }
 
 /* Buttons */

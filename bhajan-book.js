@@ -8,6 +8,7 @@
   const bookState = {
     apiBase: "",
     theme: localStorage.getItem("sss_book_theme") || "parchment",
+    bookDesign: localStorage.getItem("sss_book_design") || "pustak_parchment",
     fontSize: Number(localStorage.getItem("sss_book_font") || 18),
     videos: [],
     playlists: [],
@@ -62,6 +63,35 @@
       return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
     } catch {
       return String(iso).slice(0, 10);
+    }
+  }
+
+  const BOOK_DESIGNS = [
+    { id: "pustak_parchment", label: "Pustak Parchment", baseTheme: "parchment" },
+    { id: "kesar_granth", label: "Kesar Temple Granth", baseTheme: "parchment" },
+    { id: "royal_velvet", label: "Royal Velvet Night", baseTheme: "night" },
+    { id: "ruby_darbar", label: "Darbar Crimson Dark", baseTheme: "night" }
+  ];
+
+  function applyBookDesign(designId) {
+    const found = BOOK_DESIGNS.find((d) => d.id === designId) || BOOK_DESIGNS[0];
+    bookState.bookDesign = found.id;
+    document.documentElement.setAttribute("data-book-design", found.id);
+    applyTheme(found.baseTheme);
+    localStorage.setItem("sss_book_design", found.id);
+    return found;
+  }
+
+  function cycleBookDesign() {
+    const idx = BOOK_DESIGNS.findIndex((d) => d.id === bookState.bookDesign);
+    const next = BOOK_DESIGNS[(idx + 1) % BOOK_DESIGNS.length];
+    applyBookDesign(next.id);
+    const st = document.getElementById("bookStatus");
+    if (st) {
+      st.textContent = `🎨 Interface Design switched to: ${next.label}`;
+      st.classList.remove("hidden");
+      clearTimeout(cycleBookDesign._t);
+      cycleBookDesign._t = setTimeout(() => st.classList.add("hidden"), 2500);
     }
   }
 
@@ -651,46 +681,73 @@
 
   /* ---------------- Nested Submenu for Bhajan Book (Zero Toolbar Duplicates) ---------------- */
 
-  const BOOK_MENU_GROUPS = [
-    {
-      title: "Reading & Lyrics Filter",
-      icon: "📖",
-      items: [
-        { id: "with_lyrics", label: "Chapters with Sung Lyrics", icon: "🎵" },
-        { id: "custom_lyrics", label: "My Custom Edited Lyrics", icon: "✍" },
-        { id: "reset_filters", label: "Reset Book Filters", icon: "↺" }
-      ]
-    },
-    {
-      title: "Video Chapter Sort",
-      icon: "🎬",
-      items: [
-        { id: "sort_newest", label: "Latest Uploaded Chapters", icon: "✨" },
-        { id: "sort_most_viewed", label: "Most Viewed Bhajan Chapters", icon: "🔥" }
-      ]
-    },
-    {
-      title: "Channel & Legal",
-      icon: "🌐",
-      items: [
-        { id: "visit_website", label: "Visit Official Website", icon: "🌐" },
-        { id: "visit_youtube", label: "Open YouTube Channel", icon: "📺" },
-        { id: "privacy", label: "Privacy Policy", icon: "📄" }
-      ]
-    }
-  ];
+  function getBookMenuGroups() {
+    const curDesign = BOOK_DESIGNS.find((d) => d.id === bookState.bookDesign)?.label || "Pustak Parchment";
+    const themeLabel = bookState.theme === "night" ? "Switch to Paper Mode" : "Switch to Night Mode";
+    const themeIcon = bookState.theme === "night" ? "☀" : "🌙";
+    return [
+      {
+        title: "Book Tools & Appearance",
+        icon: "📚",
+        items: [
+          { id: "open_music", label: "Music Website", icon: "🎵" },
+          { id: "full_book", label: "Compile Full Book", icon: "📚" },
+          { id: "bookmarks", label: "My Bookmarks", icon: "🔖" },
+          { id: "print_book", label: "PDF / Print Book", icon: "🖨" },
+          { id: "toggle_theme", label: themeLabel, icon: themeIcon },
+          { id: "switch_design", label: `Change Design (${curDesign})`, icon: "🎨" }
+        ]
+      },
+      {
+        title: "Reading & Lyrics Filter",
+        icon: "📖",
+        items: [
+          { id: "with_lyrics", label: "Chapters with Sung Lyrics", icon: "🎵" },
+          { id: "custom_lyrics", label: "My Custom Edited Lyrics", icon: "✍" },
+          { id: "reset_filters", label: "Reset Book Filters", icon: "↺" }
+        ]
+      },
+      {
+        title: "Video Chapter Sort",
+        icon: "🎬",
+        items: [
+          { id: "sort_newest", label: "Latest Uploaded Chapters", icon: "✨" },
+          { id: "sort_most_viewed", label: "Most Viewed Bhajan Chapters", icon: "🔥" }
+        ]
+      },
+      {
+        title: "Channel & Subscribe",
+        icon: "🌐",
+        items: [
+          {
+            id: "subscribe",
+            label: "Subscribe on YouTube",
+            icon: "▶",
+            href: CFG.SUBSCRIBE_URL || "https://www.youtube.com/@SandeepSonicStudio?sub_confirmation=1",
+            isSubscribeBtn: true
+          },
+          { id: "visit_website", label: "Visit Official Website", icon: "🌐" },
+          { id: "visit_youtube", label: "Open YouTube Channel", icon: "📺" },
+          { id: "privacy", label: "Privacy Policy", icon: "📄" }
+        ]
+      }
+    ];
+  }
 
   function openBookMenu() {
     const overlay = document.getElementById("bookMenuOverlay");
     const grid = document.getElementById("bookMenuGrid");
     if (!overlay || !grid) return;
     const isActive = (id) =>
+      (id === "bookmarks" && bookState.view === "bookmarks") ||
+      (id === "full_book" && bookState.view === "fullbook") ||
       (id === "with_lyrics" && bookState.lyricsFilter === "with_lyrics") ||
       (id === "custom_lyrics" && bookState.lyricsFilter === "custom") ||
       (id === "sort_newest" && bookState.sortMode === "newest") ||
       (id === "sort_most_viewed" && bookState.sortMode === "most_viewed");
 
-    window.SSSAuth?.renderNestedMenu(grid, BOOK_MENU_GROUPS, handleBookMenuAction, isActive);
+    window.SSSAuth?.renderNestedMenu(grid, getBookMenuGroups(), handleBookMenuAction, isActive);
+    window.SSSAuth?.syncSubscribeButtons();
     overlay.classList.remove("hidden");
     document.getElementById("bookMenuBtn")?.setAttribute("aria-expanded", "true");
   }
@@ -702,6 +759,42 @@
 
   function handleBookMenuAction(id) {
     closeBookMenu();
+    if (id === "open_music") {
+      window.location.href = "./";
+      return;
+    }
+    if (id === "full_book") {
+      compileFullBook();
+      return;
+    }
+    if (id === "bookmarks") {
+      if (!window.SSSAuth?.requireAuth("Please Sign In to view your saved Bookmarks.", () => {
+        bookState.view = "bookmarks";
+        render();
+      })) return;
+      bookState.view = bookState.view === "bookmarks" ? "toc" : "bookmarks";
+      render();
+      return;
+    }
+    if (id === "print_book") {
+      window.print();
+      return;
+    }
+    if (id === "toggle_theme") {
+      const nextBase = bookState.theme === "night" ? "parchment" : "night";
+      bookState.bookDesign = nextBase === "night" ? "royal_velvet" : "pustak_parchment";
+      localStorage.setItem("sss_book_design", bookState.bookDesign);
+      document.documentElement.setAttribute("data-book-design", bookState.bookDesign);
+      applyTheme(nextBase);
+      return;
+    }
+    if (id === "switch_design") {
+      cycleBookDesign();
+      return;
+    }
+    if (id === "subscribe") {
+      return;
+    }
     if (id === "with_lyrics") {
       bookState.lyricsFilter = "with_lyrics";
       bookState.view = "toc";
@@ -785,7 +878,7 @@
         .then((reg) => reg.update().catch(() => {}))
         .catch(() => {});
     }
-    applyTheme(bookState.theme);
+    applyBookDesign(bookState.bookDesign);
     applyFont();
 
     document.getElementById("bookHomeLink")?.addEventListener("click", (e) => {
@@ -793,10 +886,6 @@
       bookState.view = "toc";
       bookState.showPlayer = false;
       render();
-    });
-    document.getElementById("fullBookBtn")?.addEventListener("click", compileFullBook);
-    document.getElementById("bookThemeBtn")?.addEventListener("click", () => {
-      applyTheme(bookState.theme === "night" ? "parchment" : "night");
     });
     document.getElementById("fontDecBtn")?.addEventListener("click", () => {
       bookState.fontSize = Math.max(14, bookState.fontSize - 2);
@@ -806,17 +895,6 @@
       bookState.fontSize = Math.min(26, bookState.fontSize + 2);
       applyFont();
     });
-    document.getElementById("bookmarksTabBtn")?.addEventListener("click", () => {
-      if (!window.SSSAuth?.requireAuth("Please Sign In to view your saved Bookmarks.", () => {
-        bookState.view = "bookmarks";
-        document.getElementById("bookmarksTabBtn").classList.add("active");
-        render();
-      })) return;
-      bookState.view = bookState.view === "bookmarks" ? "toc" : "bookmarks";
-      document.getElementById("bookmarksTabBtn").classList.toggle("active", bookState.view === "bookmarks");
-      render();
-    });
-    document.getElementById("printBookBtn")?.addEventListener("click", () => window.print());
     document.getElementById("bookMenuBtn")?.addEventListener("click", openBookMenu);
     document.getElementById("closeBookMenuBtn")?.addEventListener("click", closeBookMenu);
     document.getElementById("bookMenuBackdrop")?.addEventListener("click", closeBookMenu);

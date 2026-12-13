@@ -1,15 +1,15 @@
-const CACHE_NAME = "sss-shell-v13";
+const CACHE_NAME = "sss-shell-v14";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=12",
+  "./styles.css?v=13",
   "./config.js",
   "./categories.js",
-  "./sss-auth.js?v=1",
-  "./app.js?v=11",
+  "./sss-auth.js?v=2",
+  "./app.js?v=12",
   "./bhajan-book.html",
-  "./bhajan-book.css?v=4",
-  "./bhajan-book.js?v=7",
+  "./bhajan-book.css?v=5",
+  "./bhajan-book.js?v=8",
   "./manifest.webmanifest",
   "./assets/logo.jpg",
   "./assets/favicon-32.png",
