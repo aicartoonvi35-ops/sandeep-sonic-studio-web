@@ -1,4 +1,4 @@
-const CACHE_NAME = "sss-shell-v15";
+const CACHE_NAME = "sss-shell-v16";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -6,17 +6,12 @@ const SHELL_ASSETS = [
   "./config.js",
   "./categories.js",
   "./sss-auth.js?v=3",
-  "./app.js?v=12",
+  "./app.js?v=13",
   "./bhajan-book.html",
   "./bhajan-book.css?v=5",
-  "./bhajan-book.js?v=8",
+  "./bhajan-book.js?v=9",
   "./manifest.webmanifest",
-  "./assets/logo.jpg",
-  "./assets/favicon-32.png",
-  "./assets/favicon-64.png",
-  "./assets/apple-touch-icon.png",
-  "./assets/icon-192.png",
-  "./assets/icon-512.png"
+  "./assets/logo.jpg"
 ];
 
 self.addEventListener("install", (event) => {
@@ -38,7 +33,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
 
-  // Always hit network for /api/* and never serve stale downloads
+  // Always hit network directly for /api/* and /downloads/*
   if (url.pathname.includes("/api/") || url.pathname.includes("/downloads/")) {
     event.respondWith(
       fetch(event.request).catch(() =>
@@ -51,30 +46,55 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-First for HTML navigations, JS, CSS, and JSON so updates show immediately on every device
-  const isDynamicAppFile =
+  // Versioned CSS/JS & static assets: Cache-First (instant load!) with background refresh for unversioned assets
+  const isHtmlNav =
     event.request.mode === "navigate" ||
-    /\.(?:html|js|css|webmanifest)(?:\?|$)/i.test(url.pathname + url.search) ||
+    /\.html(?:\?|$)/i.test(url.pathname) ||
     url.pathname.endsWith("/");
 
-  if (isDynamicAppFile) {
+  if (isHtmlNav) {
+    // Fast Network-First with 2.0s timeout fallback to cached HTML so slow connections don't hang
     event.respondWith(
-      fetch(event.request, { cache: "no-cache" })
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(event.request))
+      new Promise((resolve) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          caches.match(event.request).then((c) => {
+            if (!settled && c) {
+              settled = true;
+              resolve(c);
+            }
+          });
+        }, 2000);
+        fetch(event.request, { cache: "no-cache" })
+          .then((res) => {
+            clearTimeout(timer);
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            }
+            if (!settled) {
+              settled = true;
+              resolve(res);
+            }
+          })
+          .catch(() => {
+            clearTimeout(timer);
+            if (!settled) {
+              settled = true;
+              resolve(caches.match(event.request));
+            }
+          });
+      })
     );
     return;
   }
 
-  // Cache-First for static image/icon assets with background refresh
+  // Instant Cache-First for versioned JS/CSS/images/data
   event.respondWith(
     caches.match(event.request).then((cached) => {
+      if (cached && url.search.includes("v=")) {
+        return cached;
+      }
       const networkFetch = fetch(event.request)
         .then((res) => {
           if (res && res.status === 200) {

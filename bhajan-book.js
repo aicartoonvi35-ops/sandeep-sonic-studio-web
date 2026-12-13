@@ -109,6 +109,11 @@
   }
 
   async function resolveApiBase() {
+    if (window.location.hostname.endsWith("github.io")) {
+      const base = (CFG.DEFAULT_WORKER_URL || "https://sandeepsonicstudio.aicartoonvi35.workers.dev").replace(/\/+$/, "");
+      bookState.apiBase = base;
+      return base;
+    }
     try {
       const r = await fetch("/api/health", { cache: "no-store" });
       if (r.ok) {
@@ -127,22 +132,43 @@
   }
 
   async function loadBookData(force = false) {
-    bookState.loading = true;
     bookState.error = "";
-    render();
+    // Instant hydration from localStorage before hitting network
+    if (!force && !bookState.videos.length) {
+      const cached = safeParse("sss_book_cache", null);
+      if (cached?.videos?.length) {
+        bookState.channel = cached.channel;
+        bookState.videos = cached.videos;
+        bookState.playlists = cached.playlists || [];
+        bookState.videoToPlaylists = cached.videoToPlaylists || {};
+        bookState.loading = false;
+        render();
+      } else {
+        bookState.loading = true;
+        render();
+      }
+    }
     try {
       const base = await resolveApiBase();
       const q = force ? "&refresh=1" : "";
-      const [vRes, plRes, mapRes, preLyrics] = await Promise.all([
-        fetch(`${base}/api/videos/all?maxPages=10${q}`).then((r) => r.json()),
-        fetch(`${base}/api/playlists?maxResults=50${q}`).then((r) => r.json()).catch(() => ({ items: [] })),
-        fetch(`${base}/api/playlist-map${force ? "?refresh=1" : ""}`).then((r) => r.json()).catch(() => ({ videoToPlaylists: {} })),
-        fetch("./data/bhajan-lyrics.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
-      ]);
+      const hasPreLyrics = Object.keys(bookState.transcripts || {}).length >= 50;
+      const vPromise = fetch(`${base}/api/videos/all?maxPages=10${q}`).then((r) => r.json());
+      const plPromise = fetch(`${base}/api/playlists?maxResults=50${q}`).then((r) => r.json()).catch(() => ({ items: [] }));
+      const mapPromise = fetch(`${base}/api/playlist-map${force ? "?refresh=1" : ""}`).then((r) => r.json()).catch(() => ({ videoToPlaylists: {} }));
+      const prePromise = (!hasPreLyrics || force)
+        ? fetch("./data/bhajan-lyrics.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+        : Promise.resolve(null);
+
+      const vRes = await vPromise;
       if (!vRes || vRes.error) throw new Error(vRes?.error || "Unable to fetch Bhajan Book chapters.");
-      bookState.channel = vRes.channel || null;
+      bookState.channel = vRes.channel || bookState.channel;
       bookState.videos = vRes.items || [];
-      bookState.playlists = plRes.items || [];
+      bookState.loading = false;
+      render();
+
+      const [plRes, mapRes, preLyrics] = await Promise.all([plPromise, mapPromise, prePromise]);
+      bookState.playlists = plRes.items || bookState.playlists;
+      bookState.videoToPlaylists = mapRes.videoToPlaylists || bookState.videoToPlaylists;
       bookState.videoToPlaylists = mapRes.videoToPlaylists || {};
       if (preLyrics && typeof preLyrics === "object") {
         const cleaned = {};

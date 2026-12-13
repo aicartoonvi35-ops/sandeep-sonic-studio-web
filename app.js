@@ -175,6 +175,13 @@
       return explicit;
     }
 
+    // Static GitHub Pages hosts have no /api backend — go straight to Worker without 404 round-trip
+    if (window.location.hostname.endsWith("github.io")) {
+      const worker = (CFG.DEFAULT_WORKER_URL || "").trim().replace(/\/+$/, "");
+      state.resolvedApiBase = worker;
+      return worker;
+    }
+
     // 1. Check same-origin /api/health (Node Express or Cloudflare Pages Functions)
     try {
       const res = await fetch("/api/health", { cache: "no-store" });
@@ -233,29 +240,53 @@
   }
 
   async function loadChannelData(forceRefresh = false) {
-    state.loading = true;
     state.error = "";
-    if (!state.videos.length) render();
+    // Instant hydration from localStorage so UI & videos appear immediately without blocking behind splash
+    if (!forceRefresh && !state.videos.length) {
+      const cached = safeJsonParse(CACHE_STORAGE_KEY, null);
+      if (cached && Array.isArray(cached.videos) && cached.videos.length) {
+        state.channel = cached.channel || state.channel;
+        state.videos = dedupeVideos(cached.videos);
+        state.playlists = cached.playlists || [];
+        state.videoToPlaylists = cached.videoToPlaylists || {};
+        state.playlistLatestVideo = cached.playlistLatestVideo || {};
+        rebuildCategoryIndex();
+        state.loading = false;
+        hideSplash();
+        render();
+      } else {
+        state.loading = true;
+        render();
+        setTimeout(hideSplash, 320); // Never freeze first-time visitors on splash screen while fetching
+      }
+    }
 
     try {
       await detectApiBase();
       const refreshSuffix = forceRefresh ? "&refresh=1" : "";
 
-      const [videosRes, playlistsRes, mapRes, mediaRes] = await Promise.all([
-        fetchApiJson(`/api/videos/all?maxPages=10${refreshSuffix}`),
-        fetchApiJson(`/api/playlists?maxResults=50${forceRefresh ? "&refresh=1" : ""}`).catch(() => ({ items: [] })),
-        fetchApiJson(`/api/playlist-map${forceRefresh ? "?refresh=1" : ""}`).catch(() => ({
-          videoToPlaylists: {},
-          playlistLatestVideo: {}
-        })),
-        fetchApiJson("/api/media-catalog").catch(() => ({ items: {} }))
-      ]);
+      const videosPromise = fetchApiJson(`/api/videos/all?maxPages=10${refreshSuffix}`);
+      const playlistsPromise = fetchApiJson(`/api/playlists?maxResults=50${forceRefresh ? "&refresh=1" : ""}`).catch(() => ({ items: [] }));
+      const mapPromise = fetchApiJson(`/api/playlist-map${forceRefresh ? "?refresh=1" : ""}`).catch(() => ({
+        videoToPlaylists: {},
+        playlistLatestVideo: {}
+      }));
+      const mediaPromise = fetchApiJson("/api/media-catalog").catch(() => ({ items: {} }));
 
-      state.channel = videosRes.channel || null;
+      // Render as soon as main catalog arrives without blocking on playlist-map
+      const videosRes = await videosPromise;
+      state.channel = videosRes.channel || state.channel;
       state.videos = dedupeVideos(videosRes.items || []);
-      state.playlists = playlistsRes.items || [];
-      state.videoToPlaylists = mapRes.videoToPlaylists || {};
-      state.playlistLatestVideo = mapRes.playlistLatestVideo || {};
+      state.loading = false;
+      rebuildCategoryIndex();
+      hideSplash();
+      showBanner("");
+      render();
+
+      const [playlistsRes, mapRes, mediaRes] = await Promise.all([playlistsPromise, mapPromise, mediaPromise]);
+      state.playlists = playlistsRes.items || state.playlists;
+      state.videoToPlaylists = mapRes.videoToPlaylists || state.videoToPlaylists;
+      state.playlistLatestVideo = mapRes.playlistLatestVideo || state.playlistLatestVideo;
       state.mediaCatalog = {
         ...(CFG.AUTHORIZED_MEDIA || {}),
         ...(mediaRes.items || {})
@@ -270,7 +301,7 @@
         videoToPlaylists: state.videoToPlaylists,
         playlistLatestVideo: state.playlistLatestVideo
       });
-      showBanner("");
+      render();
     } catch (err) {
       state.error = err.message || "Unable to connect to the YouTube backend proxy.";
       const cached = safeJsonParse(CACHE_STORAGE_KEY, null);
