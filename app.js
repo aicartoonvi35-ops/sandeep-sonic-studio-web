@@ -1932,6 +1932,7 @@
     { id: "search", label: "Search Music", icon: "🔍" },
     { id: "about", label: "About Channel", icon: "🕉" },
     { id: "bhajan_book", label: "Bhajan Geet Book", icon: "📖" },
+    { id: "download_music_apk", label: "Download Music APK", icon: "📲" },
     { id: "download_book_apk", label: "Download Book APK", icon: "📱" },
     { id: "visit_website", label: "Visit My Website", icon: "🌐" },
     { id: "subscribe", label: "Subscribe on YouTube", icon: "▶" },
@@ -1939,23 +1940,31 @@
     { id: "settings", label: "Settings", icon: "⚙" }
   ];
 
+  function triggerApkDownload(filename, label) {
+    const apkUrl = new URL(`./downloads/${filename}`, window.location.href).href;
+    const a = document.createElement("a");
+    a.href = apkUrl;
+    a.download = filename;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast(`Downloading ${label}...`);
+  }
+
   function handleMenuAction(itemId) {
     closePopupMenu();
     if (itemId === "bhajan_book") {
       window.location.href = "./bhajan-book.html";
       return;
     }
+    if (itemId === "download_music_apk") {
+      triggerApkDownload("SandeepSonicStudio-Website.apk", "Music App APK");
+      return;
+    }
     if (itemId === "download_book_apk") {
-      const apkUrl = new URL("./downloads/SandeepSonicStudio-BhajanBook.apk", window.location.href).href;
-      const a = document.createElement("a");
-      a.href = apkUrl;
-      a.download = "SandeepSonicStudio-BhajanBook.apk";
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      showToast("Downloading Bhajan Book APK...");
+      triggerApkDownload("SandeepSonicStudio-BhajanBook.apk", "Bhajan Book APK");
       return;
     }
     if (itemId === "visit_website") {
