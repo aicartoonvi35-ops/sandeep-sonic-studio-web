@@ -113,7 +113,11 @@
       bookState.playlists = plRes.items || [];
       bookState.videoToPlaylists = mapRes.videoToPlaylists || {};
       if (preLyrics && typeof preLyrics === "object") {
-        bookState.transcripts = { ...preLyrics, ...bookState.transcripts };
+        const cleaned = {};
+        for (const [k, val] of Object.entries(bookState.transcripts || {})) {
+          if (val && val.text) cleaned[k] = val;
+        }
+        bookState.transcripts = { ...preLyrics, ...cleaned };
         persist("sss_book_transcripts", bookState.transcripts);
       }
       persist("sss_book_cache", {
@@ -150,12 +154,12 @@
       const url = `${bookState.apiBase}/api/transcript/${encodeURIComponent(videoId)}${force ? "?refresh=1" : ""}`;
       const res = await fetch(url);
       const data = await res.json().catch(() => null);
-      if (data && data.videoId) {
+      if (data && data.videoId && data.text) {
         bookState.transcripts[videoId] = {
-          text: data.text || "",
+          text: data.text,
           language: data.language || "",
           kind: data.kind || "",
-          source: data.source || "unavailable",
+          source: data.source || "youtube_speech_transcript",
           lineCount: Number(data.lineCount || 0)
         };
         persist("sss_book_transcripts", bookState.transcripts);
