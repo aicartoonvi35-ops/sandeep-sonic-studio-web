@@ -848,10 +848,32 @@ button, input, select, textarea { font: inherit; }
 }
 .card-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   margin-top: auto;
   padding-top: 6px;
+}
+.card-actions .btn-gold-sm {
+  white-space: nowrap;
+}
+.video-card.is-short .card-actions .btn-gold-sm {
+  padding: 5px 9px;
+  font-size: 0.74rem;
+}
+.video-card.is-short .card-btn {
+  padding: 5px 7px;
+  font-size: 0.74rem;
+}
+@media (max-width: 720px) {
+  .card-actions .btn-gold-sm {
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
+  .card-btn {
+    padding: 5px 7px;
+    font-size: 0.74rem;
+  }
 }
 .card-btn {
   background: rgba(255, 255, 255, 0.06);
