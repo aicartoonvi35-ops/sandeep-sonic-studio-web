@@ -846,6 +846,12 @@
 
   /* ---------------- Cards & Reusable Section Builders ---------------- */
 
+  function shareVideoOnWhatsApp(video) {
+    if (!video) return;
+    const text = encodeURIComponent(`🙏 ${video.title}\nSandeep Sonic Studio\n${video.youtubeUrl}`);
+    window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
+  }
+
   function thumbSrc(video) {
     return video?.highThumbnailUrl || video?.thumbnailUrl || `https://i.ytimg.com/vi/${encodeURIComponent(video?.id || "")}/hqdefault.jpg`;
   }
@@ -887,6 +893,7 @@
           <button type="button" class="btn-gold-sm play-btn">▶ Play</button>
           <button type="button" class="card-btn fav-btn ${isFav ? "saved" : ""}" title="Favorite">${isFav ? "♥" : "♡"}</button>
           <button type="button" class="card-btn col-btn" title="Add to Collection">＋</button>
+          <button type="button" class="card-btn wa-btn" title="Share on WhatsApp" aria-label="Share on WhatsApp"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.93 9.93 0 0 0-8.48 15.13L2 22l5-1.31A9.93 9.93 0 1 0 12.04 2Zm5.78 14.07c-.24.67-1.4 1.29-1.94 1.37-.5.08-1.13.11-1.82-.11a16.7 16.7 0 0 1-1.65-.61c-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-3s.75-2.12 1.02-2.41c.26-.29.58-.36.77-.36h.56c.18 0 .42-.07.66.5.24.58.83 2.02.9 2.17.08.15.13.32.03.52-.1.2-.15.32-.3.5-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.18.29.78 1.28 1.67 2.07 1.15 1.02 2.12 1.34 2.41 1.49.29.15.46.12.63-.07.18-.2.73-.85.93-1.14.2-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.69-.17 1.36Z"/></svg></button>
         </div>
       </div>
     `;
@@ -900,6 +907,7 @@
     card.querySelector(".play-btn").addEventListener("click", triggerPlay);
     card.querySelector(".fav-btn").addEventListener("click", () => toggleFavorite(video.id));
     card.querySelector(".col-btn").addEventListener("click", () => openCollectionModal(video));
+    card.querySelector(".wa-btn").addEventListener("click", () => shareVideoOnWhatsApp(video));
     return card;
   }
 
@@ -1152,6 +1160,7 @@
           <div class="hero-actions" style="margin-top:6px;">
             <button type="button" class="btn-gold" id="secAPlayBtn">▶ Play Now</button>
             <button type="button" class="btn-glass" id="secAFavBtn">${state.favorites.has(latestVideo.id) ? "♥ Saved" : "♡ Favorite"}</button>
+            <button type="button" class="btn-glass wa-share-pill" id="secAWaBtn">WhatsApp Share</button>
           </div>
         </div>
       `;
@@ -1162,6 +1171,7 @@
       cardA.querySelector(".latest-feature-media").addEventListener("click", playA);
       cardA.querySelector("#secAPlayBtn").addEventListener("click", playA);
       cardA.querySelector("#secAFavBtn").addEventListener("click", () => toggleFavorite(latestVideo.id));
+      cardA.querySelector("#secAWaBtn").addEventListener("click", () => shareVideoOnWhatsApp(latestVideo));
       secA.appendChild(cardA);
       root.appendChild(secA);
     }
@@ -2100,6 +2110,9 @@
     });
     document.getElementById("addToColPlayerBtn")?.addEventListener("click", () => {
       if (state.currentVideo) openCollectionModal(state.currentVideo);
+    });
+    document.getElementById("waSharePlayerBtn")?.addEventListener("click", () => {
+      if (state.currentVideo) shareVideoOnWhatsApp(state.currentVideo);
     });
     document.getElementById("copyLinkPlayerBtn")?.addEventListener("click", async () => {
       if (!state.currentVideo) return;

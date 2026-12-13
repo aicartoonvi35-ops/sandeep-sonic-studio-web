@@ -868,6 +868,28 @@ button, input, select, textarea { font: inherit; }
   border-color: var(--gold);
   color: var(--gold);
 }
+.card-btn.wa-btn, .wa-share-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: rgba(37, 211, 102, 0.38);
+  background: rgba(37, 211, 102, 0.12);
+  color: #6ee7b7;
+}
+[data-theme="light"] .card-btn.wa-btn,
+[data-theme="light"] .wa-share-pill {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+}
+.card-btn.wa-btn:hover, .wa-share-pill:hover {
+  border-color: #25d366;
+  background: rgba(37, 211, 102, 0.24);
+  color: #a7f3d0;
+}
+[data-theme="light"] .card-btn.wa-btn:hover,
+[data-theme="light"] .wa-share-pill:hover {
+  color: #065f46;
+}
 
 /* Latest Upload Feature Card (Section A) */
 .latest-feature-card {
