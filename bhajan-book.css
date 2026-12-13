@@ -93,11 +93,25 @@ button, input { font: inherit; }
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .tool-btn:hover, .tool-btn.active {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
+}
+.book-install-apk {
+  background: linear-gradient(135deg, rgba(246, 196, 83, 0.28) 0%, rgba(217, 119, 6, 0.2) 100%);
+  border: 1.5px solid var(--gold);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.book-install-apk:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, var(--gold) 0%, var(--accent-bright) 100%);
+  color: #1c0d02;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.28);
 }
 
 .book-main { padding: 18px 0 42px; }
@@ -113,25 +127,33 @@ button, input { font: inherit; }
   gap: 10px;
 }
 
-/* Book Cover Card */
+/* Book Cover Folder Card (Illuminated Devotional Pustak) */
 .book-cover {
-  background: var(--paper);
-  border: 2px solid var(--border);
-  border-radius: 22px;
-  padding: 24px;
-  box-shadow: var(--shadow);
+  position: relative;
+  background:
+    radial-gradient(circle at top right, rgba(224, 159, 36, 0.14), transparent 55%),
+    linear-gradient(145deg, var(--paper) 0%, var(--paper-alt) 100%);
+  border: 1.5px solid var(--border);
+  border-left: 9px solid var(--accent);
+  border-radius: 8px 22px 22px 8px;
+  padding: 26px;
+  box-shadow:
+    6px 6px 0 rgba(180, 83, 9, 0.1),
+    12px 12px 0 rgba(180, 83, 9, 0.05),
+    var(--shadow);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: 22px;
+  margin-bottom: 22px;
 }
 .cover-art {
-  width: 96px;
-  height: 96px;
+  width: 98px;
+  height: 98px;
   border-radius: 50%;
   object-fit: cover;
   border: 3px solid var(--gold);
+  box-shadow: 0 0 0 5px rgba(224, 159, 36, 0.16), 0 8px 22px rgba(64, 34, 8, 0.22);
 }
 .cover-copy { flex: 1 1 260px; }
 .cover-eyebrow {
@@ -192,17 +214,23 @@ button, input { font: inherit; }
   gap: 14px;
 }
 .chapter-card {
-  background: var(--paper);
+  background: linear-gradient(180deg, var(--paper) 0%, var(--paper-alt) 130%);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-left: 5px solid var(--gold);
+  border-radius: 8px 16px 16px 8px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow);
+  box-shadow: 4px 4px 0 rgba(180, 83, 9, 0.08), var(--shadow);
   cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
-.chapter-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.chapter-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+  box-shadow: 6px 8px 0 rgba(180, 83, 9, 0.12), var(--shadow);
+}
 .chapter-thumb-wrap { position: relative; aspect-ratio: 16 / 9; background: #111; }
 .chapter-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .chapter-num-badge {
@@ -246,10 +274,11 @@ button, input { font: inherit; }
 /* Book Page Reader View */
 .book-page {
   background: var(--paper);
-  border: 2px solid var(--border);
-  border-radius: 22px;
-  padding: 24px;
-  box-shadow: var(--shadow);
+  border: 1.5px solid var(--border);
+  border-left: 8px solid var(--accent);
+  border-radius: 8px 22px 22px 8px;
+  padding: 26px;
+  box-shadow: 6px 6px 0 rgba(180, 83, 9, 0.09), var(--shadow);
 }
 .page-nav-top {
   display: flex;
