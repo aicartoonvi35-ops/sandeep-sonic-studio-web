@@ -334,7 +334,26 @@ button, input, select, textarea { font: inherit; }
 .header-cta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.btn-header-apk {
+  background: rgba(246, 196, 83, 0.14);
+  border: 1px solid var(--glass-border-strong);
+  color: var(--gold-soft);
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.79rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.btn-header-apk:hover {
+  background: rgba(246, 196, 83, 0.24);
+  border-color: var(--gold);
 }
 
 /* Buttons */
@@ -1662,8 +1681,11 @@ button, input, select, textarea { font: inherit; }
 @media (max-width: 720px) {
   .topbar-inner { gap: 8px; }
   .brand-sub { display: none; }
-  .search-form { order: 3; flex: 1 1 100%; max-width: 100%; }
-  .btn-subscribe span { display: none; }
+  .header-cta { width: 100%; justify-content: flex-start; gap: 6px; }
+  .btn-header-apk { padding: 5px 9px; font-size: 0.74rem; }
+  .search-form { order: 4; flex: 1 1 100%; max-width: 100%; }
+  .btn-subscribe { padding: 6px 10px; font-size: 0.74rem; }
+  .btn-menu-trigger { padding: 6px 10px; font-size: 0.74rem; }
   .hero-section { padding: 16px; border-radius: 20px; }
   .hero-logo-ring { width: 62px; height: 62px; }
   .footer-inner { padding-right: 0; }
