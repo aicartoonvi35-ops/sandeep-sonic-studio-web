@@ -1,4 +1,4 @@
-/* Bhajan Geet Book — Automatic Songbook synced with @SandeepSonicStudio */
+/* Bhajan Geet Book — Automatic Song-to-Text Songbook synced with @SandeepSonicStudio */
 (function () {
   "use strict";
 
@@ -6,6 +6,7 @@
   const CATEGORIES = window.SSS_CATEGORIES || [];
 
   const bookState = {
+    apiBase: "",
     theme: localStorage.getItem("sss_book_theme") || "parchment",
     fontSize: Number(localStorage.getItem("sss_book_font") || 18),
     videos: [],
@@ -13,11 +14,17 @@
     videoToPlaylists: {},
     channel: null,
     bookmarks: new Set(safeParse("sss_book_bookmarks", [])),
+    transcripts: safeParse("sss_book_transcripts", {}),
+    customLyrics: safeParse("sss_book_custom_lyrics", {}),
+    transcriptLoading: new Set(),
+    editingLyricsId: null,
     activeCat: "all",
     search: "",
-    view: "toc", // "toc" | "page" | "bookmarks"
+    view: "toc", // "toc" | "page" | "bookmarks" | "fullbook"
     activeChapterId: null,
     showPlayer: false,
+    fullBookLoading: false,
+    fullBookProgress: "",
     loading: true,
     error: ""
   };
@@ -28,6 +35,14 @@
       return v ? JSON.parse(v) : fallback;
     } catch {
       return fallback;
+    }
+  }
+
+  function persist(k, v) {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch {
+      // ignore storage quota
     }
   }
 
@@ -66,12 +81,17 @@
       const r = await fetch("/api/health", { cache: "no-store" });
       if (r.ok) {
         const j = await r.json().catch(() => null);
-        if (j?.status === "ok") return "";
+        if (j?.status === "ok") {
+          bookState.apiBase = "";
+          return "";
+        }
       }
     } catch {
       // Static hosting
     }
-    return (CFG.DEFAULT_WORKER_URL || "https://sandeepsonicstudio.aicartoonvi35.workers.dev").replace(/\/+$/, "");
+    const base = (CFG.DEFAULT_WORKER_URL || "https://sandeepsonicstudio.aicartoonvi35.workers.dev").replace(/\/+$/, "");
+    bookState.apiBase = base;
+    return base;
   }
 
   async function loadBookData(force = false) {
@@ -91,12 +111,12 @@
       bookState.videos = vRes.items || [];
       bookState.playlists = plRes.items || [];
       bookState.videoToPlaylists = mapRes.videoToPlaylists || {};
-      localStorage.setItem("sss_book_cache", JSON.stringify({
+      persist("sss_book_cache", {
         channel: bookState.channel,
         videos: bookState.videos,
         playlists: bookState.playlists,
         videoToPlaylists: bookState.videoToPlaylists
-      }));
+      });
     } catch (err) {
       bookState.error = err.message || "Network error";
       const cached = safeParse("sss_book_cache", null);
@@ -112,6 +132,72 @@
     }
   }
 
+  async function fetchTranscriptForVideo(videoId, force = false) {
+    if (!videoId) return null;
+    if (!force && bookState.transcripts[videoId]?.text) {
+      return bookState.transcripts[videoId];
+    }
+    if (bookState.transcriptLoading.has(videoId)) return null;
+
+    bookState.transcriptLoading.add(videoId);
+    try {
+      if (!bookState.apiBase && bookState.apiBase !== "") await resolveApiBase();
+      const url = `${bookState.apiBase}/api/transcript/${encodeURIComponent(videoId)}${force ? "?refresh=1" : ""}`;
+      const res = await fetch(url);
+      const data = await res.json().catch(() => null);
+      if (data && data.videoId) {
+        bookState.transcripts[videoId] = {
+          text: data.text || "",
+          language: data.language || "",
+          kind: data.kind || "",
+          source: data.source || "unavailable",
+          lineCount: Number(data.lineCount || 0)
+        };
+        persist("sss_book_transcripts", bookState.transcripts);
+        return bookState.transcripts[videoId];
+      }
+    } catch {
+      // graceful fallback
+    } finally {
+      bookState.transcriptLoading.delete(videoId);
+      if (bookState.view === "page" && bookState.activeChapterId === videoId) {
+        render();
+      }
+    }
+    return null;
+  }
+
+  function getChapterLyricsInfo(video) {
+    if (bookState.customLyrics[video.id]) {
+      return {
+        text: bookState.customLyrics[video.id],
+        badge: "Custom Book Text (Saved)",
+        hasLyrics: true
+      };
+    }
+    const tr = bookState.transcripts[video.id];
+    if (tr && tr.text) {
+      return {
+        text: tr.text,
+        badge: `गाने से स्वतः निकाले गए बोल (${tr.language || "hi"})`,
+        hasLyrics: true
+      };
+    }
+    if (bookState.transcriptLoading.has(video.id)) {
+      return {
+        text: "",
+        badge: "गाने के बोल निकाले जा रहे हैं...",
+        loading: true,
+        hasLyrics: false
+      };
+    }
+    return {
+      text: "",
+      badge: "Speech captions unavailable or pending from YouTube",
+      hasLyrics: false
+    };
+  }
+
   function getFilteredChapters() {
     let list = [...bookState.videos];
     if (bookState.activeCat !== "all") {
@@ -121,9 +207,10 @@
     }
     const q = bookState.search.trim().toLowerCase();
     if (q) {
-      list = list.filter((v) =>
-        `${v.title} ${v.description} ${(v.tags || []).join(" ")}`.toLowerCase().includes(q)
-      );
+      list = list.filter((v) => {
+        const lyrics = bookState.customLyrics[v.id] || bookState.transcripts[v.id]?.text || "";
+        return `${v.title} ${v.description} ${lyrics} ${(v.tags || []).join(" ")}`.toLowerCase().includes(q);
+      });
     }
     return list;
   }
@@ -131,14 +218,39 @@
   function toggleBookmark(id) {
     if (bookState.bookmarks.has(id)) bookState.bookmarks.delete(id);
     else bookState.bookmarks.add(id);
-    localStorage.setItem("sss_book_bookmarks", JSON.stringify([...bookState.bookmarks]));
+    persist("sss_book_bookmarks", [...bookState.bookmarks]);
     render();
   }
 
   function shareChapterWhatsApp(video, chapterNum) {
-    const snippet = (video.description || "").trim().slice(0, 260);
-    const msg = `📖 *Bhajan Geet Book — अध्याय #${chapterNum}*\n🙏 ${video.title}\n\n${snippet ? snippet + "\n\n" : ""}▶ Listen on Sandeep Sonic Studio:\n${video.youtubeUrl}`;
+    const lyr = getChapterLyricsInfo(video);
+    const bodyText = (lyr.text || video.description || "").trim().slice(0, 380);
+    const msg = `📖 *Bhajan Geet Book — अध्याय #${chapterNum}*\n🙏 ${video.title}\n\n${bodyText ? bodyText + "\n\n" : ""}▶ Listen on Sandeep Sonic Studio:\n${video.youtubeUrl}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  }
+
+  async function compileFullBook() {
+    const chapters = getFilteredChapters().slice(0, 25);
+    bookState.view = "fullbook";
+    bookState.fullBookLoading = true;
+    bookState.fullBookProgress = `0 / ${chapters.length}`;
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    let done = 0;
+    for (let i = 0; i < chapters.length; i += 4) {
+      const batch = chapters.slice(i, i + 4);
+      await Promise.all(
+        batch.map(async (v) => {
+          await fetchTranscriptForVideo(v.id, false);
+          done += 1;
+          bookState.fullBookProgress = `${done} / ${chapters.length}`;
+        })
+      );
+      render();
+    }
+    bookState.fullBookLoading = false;
+    render();
   }
 
   function renderToc(root) {
@@ -147,28 +259,33 @@
     cover.innerHTML = `
       <img src="assets/logo.jpg" alt="Sandeep Sonic Studio" class="cover-art" />
       <div class="cover-copy">
-        <span class="cover-eyebrow">ॐ स्वचालित भक्ति पुस्तक • Automatic Bhajan Book</span>
+        <span class="cover-eyebrow">ॐ स्वचालित भक्ति पुस्तक • Song-to-Text Bhajan Book</span>
         <h1>Sandeep Sonic Studio — Bhajan Geet Pustak</h1>
-        <p>Every Bhajan, Aarti, Chalisa &amp; Bhakti Geet uploaded on <strong>@SandeepSonicStudio</strong> is automatically formatted here as a readable &amp; playable book chapter.</p>
+        <p>Every Bhajan &amp; Song uploaded on <strong>@SandeepSonicStudio</strong> is automatically transcribed from the sung Hindi audio into readable book chapters with lyrics, listening player &amp; PDF export.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <span class="cover-eyebrow">📚 ${bookState.videos.length} Chapters</span>
           <span class="cover-eyebrow">🔖 ${bookState.bookmarks.size} Bookmarks</span>
+          <button type="button" class="btn-primary" id="compileBookCta" style="padding:6px 14px;font-size:0.82rem;">📖 Compile Full Book (PDF)</button>
           <button type="button" class="tool-btn" id="refreshBookBtn">↻ Sync New Uploads</button>
         </div>
       </div>
     `;
+    cover.querySelector("#compileBookCta").addEventListener("click", compileFullBook);
     cover.querySelector("#refreshBookBtn").addEventListener("click", () => loadBookData(true));
     root.appendChild(cover);
 
     if (bookState.loading && !bookState.videos.length) {
-      root.innerHTML += `<div class="book-page"><p>Loading Bhajan Geet Book chapters from @SandeepSonicStudio...</p></div>`;
+      const l = document.createElement("div");
+      l.className = "book-page";
+      l.innerHTML = `<p style="margin:0;">Loading Bhajan Geet Book chapters from @SandeepSonicStudio...</p>`;
+      root.appendChild(l);
       return;
     }
 
     const searchRow = document.createElement("div");
     searchRow.className = "book-search-bar";
     searchRow.innerHTML = `
-      <input type="search" id="bookSearchInput" value="${escapeHtml(bookState.search)}" placeholder="Search chapter, deity, mantra, lyrics..." />
+      <input type="search" id="bookSearchInput" value="${escapeHtml(bookState.search)}" placeholder="Search chapter, deity, mantra, sung lyrics..." />
       <button type="button" class="btn-primary" id="bookSearchBtn">Search Book</button>
     `;
     searchRow.querySelector("#bookSearchBtn").addEventListener("click", () => {
@@ -216,6 +333,7 @@
     chapters.forEach((v, idx) => {
       const chNum = idx + 1;
       const isBm = bookState.bookmarks.has(v.id);
+      const cachedLyrics = bookState.customLyrics[v.id] || bookState.transcripts[v.id]?.text || "";
       const thumb = v.highThumbnailUrl || v.thumbnailUrl;
       const fb = v.thumbnailUrl || `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg`;
       const card = document.createElement("article");
@@ -227,9 +345,9 @@
         </div>
         <div class="chapter-body">
           <h3>${escapeHtml(v.title)}</h3>
-          <p class="chapter-snippet">${escapeHtml((v.description || "Read full Bhajan chapter & play audio/video.").replace(/\s+/g, " "))}</p>
+          <p class="chapter-snippet">${escapeHtml((cachedLyrics || v.description || "Open to convert sung song into readable text & play.").replace(/\s+/g, " "))}</p>
           <div class="chapter-actions">
-            <button type="button" class="btn-primary read-ch-btn" style="padding:6px 12px;font-size:0.8rem;">📖 Read Chapter</button>
+            <button type="button" class="btn-primary read-ch-btn" style="padding:6px 12px;font-size:0.8rem;">📖 Read Lyrics</button>
             <button type="button" class="tool-btn bm-ch-btn">${isBm ? "🔖 Saved" : "🔖 Save"}</button>
             <button type="button" class="tool-btn wa-ch-btn">WhatsApp</button>
           </div>
@@ -238,7 +356,9 @@
       const openCh = () => {
         bookState.activeChapterId = v.id;
         bookState.showPlayer = false;
+        bookState.editingLyricsId = null;
         bookState.view = "page";
+        fetchTranscriptForVideo(v.id, false);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
@@ -266,10 +386,18 @@
     const video = list[idx];
     if (!video) return renderToc(root);
 
+    // Ensure transcript fetch has been triggered if not cached
+    if (!bookState.transcripts[video.id] && !bookState.transcriptLoading.has(video.id)) {
+      fetchTranscriptForVideo(video.id, false);
+    }
+
     const chNum = idx + 1;
     const prevVideo = idx > 0 ? list[idx - 1] : null;
     const nextVideo = idx + 1 < list.length ? list[idx + 1] : null;
     const isBm = bookState.bookmarks.has(video.id);
+    const lyr = getChapterLyricsInfo(video);
+    const isEditing = bookState.editingLyricsId === video.id;
+
     const cats = window.classifyVideoCategories(video, bookState.playlists, bookState.videoToPlaylists)
       .filter((c) => !["all", "long_videos", "shorts"].includes(c))
       .map((cid) => CATEGORIES.find((c) => c.id === cid)?.name)
@@ -304,7 +432,38 @@
         <iframe src="https://www.youtube.com/embed/${encodeURIComponent(video.id)}?autoplay=1&rel=0" title="${escapeHtml(video.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
       </div>` : ""}
 
-      <div class="page-verse-box">${escapeHtml(video.description?.trim() || "ॐ श्री गणेशाय नमः — यह भजन @SandeepSonicStudio चैनल पर प्रकाशित किया गया है। ऊपर दिए गए Listen बटन से इस भजन का आनंद लें।")}</div>
+      <div class="lyrics-section-head">
+        <h2>📖 गाने के बोल / भजन पाठ (Sung Lyrics Text)</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;" class="no-print">
+          <span class="cover-eyebrow">${escapeHtml(lyr.badge)}</span>
+          <button type="button" class="tool-btn" id="copyLyricsBtn" ${!lyr.text ? "disabled" : ""}>📋 Copy Text</button>
+          <button type="button" class="tool-btn" id="retryLyricsBtn">↻ Refresh Lyrics</button>
+          <button type="button" class="tool-btn" id="editLyricsBtn">${isEditing ? "Cancel Edit" : "✎ Edit Text"}</button>
+        </div>
+      </div>
+
+      ${isEditing ? `
+        <div class="no-print">
+          <textarea id="lyricsTextarea" class="lyrics-edit-box">${escapeHtml(lyr.text || video.description || "")}</textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" class="btn-primary" id="saveCustomLyricsBtn">Save to Book</button>
+            <button type="button" class="tool-btn" id="resetCustomLyricsBtn">Reset to Auto Lyrics</button>
+          </div>
+        </div>
+      ` : `
+        <div class="page-verse-box" id="sungLyricsBox">${
+          lyr.loading
+            ? "⏳ गाने की आवाज़ को टेक्स्ट (Hindi Lyrics) में बदला जा रहा है..."
+            : escapeHtml(lyr.text || "इस वीडियो के लिए YouTube ऑटो-कैप्शन अभी उपलब्ध नहीं हैं। नीचे विवरण देखें या ✎ Edit Text से बोल जोड़ें।")
+        }</div>
+      `}
+
+      ${video.description ? `
+        <details style="margin-top:14px;">
+          <summary style="cursor:pointer;font-weight:700;color:var(--muted);">भजन परिचय / YouTube Description</summary>
+          <div class="page-verse-box" style="font-size:0.95rem;margin-top:8px;">${escapeHtml(video.description)}</div>
+        </details>
+      ` : ""}
 
       <div class="page-turn-footer no-print">
         <button type="button" class="tool-btn" id="prevPageBtn" ${!prevVideo ? "disabled" : ""}>← पिछला अध्याय (Prev)</button>
@@ -323,10 +482,43 @@
     });
     page.querySelector("#readerBmBtn").addEventListener("click", () => toggleBookmark(video.id));
     page.querySelector("#readerWaBtn").addEventListener("click", () => shareChapterWhatsApp(video, chNum));
+    page.querySelector("#retryLyricsBtn").addEventListener("click", () => {
+      fetchTranscriptForVideo(video.id, true);
+      render();
+    });
+    page.querySelector("#copyLyricsBtn")?.addEventListener("click", async () => {
+      if (!lyr.text) return;
+      try {
+        await navigator.clipboard.writeText(`${video.title}\n\n${lyr.text}`);
+        page.querySelector("#copyLyricsBtn").textContent = "✓ Copied";
+      } catch {
+        // ignore clipboard block
+      }
+    });
+    page.querySelector("#editLyricsBtn").addEventListener("click", () => {
+      bookState.editingLyricsId = isEditing ? null : video.id;
+      render();
+    });
+    page.querySelector("#saveCustomLyricsBtn")?.addEventListener("click", () => {
+      const val = page.querySelector("#lyricsTextarea").value.trim();
+      if (val) bookState.customLyrics[video.id] = val;
+      else delete bookState.customLyrics[video.id];
+      persist("sss_book_custom_lyrics", bookState.customLyrics);
+      bookState.editingLyricsId = null;
+      render();
+    });
+    page.querySelector("#resetCustomLyricsBtn")?.addEventListener("click", () => {
+      delete bookState.customLyrics[video.id];
+      persist("sss_book_custom_lyrics", bookState.customLyrics);
+      bookState.editingLyricsId = null;
+      render();
+    });
     page.querySelector("#prevPageBtn")?.addEventListener("click", () => {
       if (prevVideo) {
         bookState.activeChapterId = prevVideo.id;
         bookState.showPlayer = false;
+        bookState.editingLyricsId = null;
+        fetchTranscriptForVideo(prevVideo.id, false);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -335,12 +527,57 @@
       if (nextVideo) {
         bookState.activeChapterId = nextVideo.id;
         bookState.showPlayer = false;
+        bookState.editingLyricsId = null;
+        fetchTranscriptForVideo(nextVideo.id, false);
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
 
     root.appendChild(page);
+  }
+
+  function renderFullBookView(root) {
+    const chapters = getFilteredChapters().slice(0, 25);
+    const activeCatObj = CATEGORIES.find((c) => c.id === bookState.activeCat) || CATEGORIES[0];
+
+    const wrap = document.createElement("section");
+    wrap.className = "book-page";
+    wrap.innerHTML = `
+      <div class="page-nav-top no-print">
+        <button type="button" class="tool-btn" id="exitFullBookBtn">← Back to Chapters</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          ${bookState.fullBookLoading ? `<span class="cover-eyebrow">Converting Songs to Text (${escapeHtml(bookState.fullBookProgress)})...</span>` : `<span class="cover-eyebrow">✓ ${chapters.length} Chapters Compiled</span>`}
+          <button type="button" class="btn-primary" id="printFullBookBtn">🖨 Save / Print Complete PDF Book</button>
+        </div>
+      </div>
+
+      <div style="text-align:center;padding:18px 0 24px;border-bottom:2px solid var(--border);">
+        <img src="assets/logo.jpg" alt="Sandeep Sonic Studio" style="width:84px;height:84px;border-radius:50%;margin:0 auto 10px;border:2px solid var(--gold);" />
+        <h1 style="margin:0 0 6px;font-family:'Cinzel','Noto Serif Devanagari',serif;">Sandeep Sonic Studio — ${escapeHtml(activeCatObj.hindi || activeCatObj.name)}</h1>
+        <p style="margin:0;color:var(--muted);">Compiled Bhajan Geet Book (${chapters.length} Chapters) • @SandeepSonicStudio</p>
+      </div>
+    `;
+    wrap.querySelector("#exitFullBookBtn").addEventListener("click", () => {
+      bookState.view = "toc";
+      render();
+    });
+    wrap.querySelector("#printFullBookBtn").addEventListener("click", () => window.print());
+
+    chapters.forEach((v, idx) => {
+      const lyr = getChapterLyricsInfo(v);
+      const sec = document.createElement("article");
+      sec.className = "fullbook-chapter";
+      sec.innerHTML = `
+        <span class="cover-eyebrow">अध्याय #${idx + 1}</span>
+        <h2 style="margin:8px 0 4px;">${escapeHtml(v.title)}</h2>
+        <div class="page-meta">${escapeHtml(formatDate(v.publishedAt))} • @SandeepSonicStudio</div>
+        <div class="page-verse-box">${escapeHtml(lyr.text || v.description || "गाने का पाठ तैयार हो रहा है...")}</div>
+      `;
+      wrap.appendChild(sec);
+    });
+
+    root.appendChild(wrap);
   }
 
   function render() {
@@ -357,6 +594,7 @@
     }
 
     if (bookState.view === "page") renderReaderPage(root);
+    else if (bookState.view === "fullbook") renderFullBookView(root);
     else renderToc(root);
   }
 
@@ -370,6 +608,7 @@
       bookState.showPlayer = false;
       render();
     });
+    document.getElementById("fullBookBtn")?.addEventListener("click", compileFullBook);
     document.getElementById("bookThemeBtn")?.addEventListener("click", () => {
       applyTheme(bookState.theme === "night" ? "parchment" : "night");
     });

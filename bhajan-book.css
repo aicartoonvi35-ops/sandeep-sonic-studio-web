@@ -320,6 +320,38 @@ button, input { font: inherit; }
   margin-top: 18px;
   border-top: 1px dashed var(--border);
 }
+.lyrics-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.lyrics-section-head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  color: var(--accent);
+}
+.lyrics-edit-box {
+  width: 100%;
+  min-height: 240px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--paper-alt);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.7;
+  margin-top: 10px;
+}
+.fullbook-chapter {
+  padding: 22px 0;
+  border-bottom: 2px dashed var(--border);
+  page-break-inside: avoid;
+}
+.fullbook-chapter:last-child { border-bottom: none; }
 .book-footer {
   text-align: center;
   color: var(--muted);
