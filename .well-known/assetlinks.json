@@ -1,0 +1,22 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sandeepsonicstudio.web",
+      "sha256_cert_fingerprints": [
+        "12:36:CA:DE:6D:6F:23:18:C0:B3:49:78:BD:BF:43:9B:63:C8:BE:FC:9F:3C:B4:C2:87:13:FE:BD:F2:EF:B3:A5"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sandeepsonicstudio.bhakti",
+      "sha256_cert_fingerprints": [
+        "12:36:CA:DE:6D:6F:23:18:C0:B3:49:78:BD:BF:43:9B:63:C8:BE:FC:9F:3C:B4:C2:87:13:FE:BD:F2:EF:B3:A5"
+      ]
+    }
+  }
+]
