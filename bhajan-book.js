@@ -275,6 +275,7 @@
           <span class="cover-eyebrow">📚 ${bookState.videos.length} Chapters</span>
           <span class="cover-eyebrow">🔖 ${bookState.bookmarks.size} Bookmarks</span>
           <button type="button" class="btn-primary" id="compileBookCta" style="padding:6px 14px;font-size:0.82rem;">📖 Compile Full Book (PDF)</button>
+          <a class="tool-btn" id="bookDownloadApkBtn" href="./downloads/SandeepSonicStudio-BhajanBook.apk" download="SandeepSonicStudio-BhajanBook.apk" target="_blank" rel="noopener noreferrer">📖📱 Download Book APK</a>
           <button type="button" class="tool-btn" id="refreshBookBtn">↻ Sync New Uploads</button>
         </div>
       </div>

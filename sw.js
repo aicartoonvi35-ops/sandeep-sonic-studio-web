@@ -1,11 +1,11 @@
-const CACHE_NAME = "sss-shell-v8";
+const CACHE_NAME = "sss-shell-v9";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=8",
+  "./styles.css?v=9",
   "./config.js",
   "./categories.js",
-  "./app.js?v=8",
+  "./app.js?v=9",
   "./manifest.webmanifest",
   "./assets/logo.jpg",
   "./assets/favicon-32.png",

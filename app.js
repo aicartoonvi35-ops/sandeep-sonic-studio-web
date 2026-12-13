@@ -1027,6 +1027,9 @@
               ▶ Play Latest Upload
             </button>
             <button type="button" class="btn-glass" id="heroExploreBtn">Explore Music</button>
+            <a class="btn-glass" id="heroDownloadMusicApkBtn" href="./downloads/SandeepSonicStudio-Website.apk" download="SandeepSonicStudio-Website.apk" target="_blank" rel="noopener noreferrer">
+              🎵📲 Download Music APK
+            </a>
             <a class="btn-subscribe" href="${escapeHtml(CFG.SUBSCRIBE_URL || "https://www.youtube.com/@SandeepSonicStudio?sub_confirmation=1")}" target="_blank" rel="noopener noreferrer">
               Subscribe on YouTube
             </a>
