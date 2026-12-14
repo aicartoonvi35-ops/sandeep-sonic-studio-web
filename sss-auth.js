@@ -287,8 +287,8 @@
         btn.textContent = `👤 ${first}`;
         btn.title = `Signed in as ${authState.session.user.email}`;
       } else {
-        btn.textContent = btn.dataset.guestLabel || "🔐 Sign In";
-        btn.title = "Sign In or Create Verified Account";
+        btn.textContent = btn.dataset.guestLabel || "🔐 Log in";
+        btn.title = "Log in or Create Verified Account";
       }
     });
   }
@@ -354,7 +354,7 @@
     const msgHtml = notice ? `<div class="sss-auth-msg ${notice.type}">${esc(notice.text)}</div>` : "";
     const modeTitles = {
       login: "🔐 Sandeep Sonic Studio Account",
-      register: "✨ Create New Account",
+      register: "✨ Sign In",
       verify_otp: "📧 Verify Email OTP",
       forgot: "🔑 Forgot Password",
       reset_confirm: "🔑 Reset Password",
@@ -383,7 +383,7 @@
         <form class="sss-auth-form" id="sssLoginForm">
           <input type="email" class="sss-auth-input" id="sssLoginEmail" placeholder="Email Address" required autocomplete="email" />
           <input type="password" class="sss-auth-input" id="sssLoginPass" placeholder="Password" required autocomplete="current-password" />
-          <button type="submit" class="sss-auth-submit" id="sssLoginSubmitBtn">Sign In</button>
+          <button type="submit" class="sss-auth-submit" id="sssLoginSubmitBtn">Log in</button>
         </form>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;">
           <button type="button" class="sss-auth-link-btn" id="sssGoForgotBtn">Forgot Password?</button>
@@ -403,7 +403,7 @@
           <button type="submit" class="sss-auth-submit" id="sssRegSubmitBtn">Send Real Email Verification OTP</button>
         </form>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
-          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Log in</button>
         </div>
       `;
     } else if (mode === "verify_otp") {
@@ -414,7 +414,7 @@
           <button type="submit" class="sss-auth-submit" id="sssVerifyOtpBtn">Verify Email &amp; Create Account</button>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
             <button type="button" class="sss-auth-link-btn" id="sssBackToRegBtn">← Change Email / Back</button>
-            <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">Back to Login</button>
+            <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">Back to Log in</button>
           </div>
         </form>
       `;
@@ -426,7 +426,7 @@
           <button type="submit" class="sss-auth-submit">Send Password Reset OTP</button>
         </form>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
-          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Log in</button>
         </div>
       `;
     } else if (mode === "reset_confirm") {
@@ -440,7 +440,7 @@
           <button type="submit" class="sss-auth-submit">Verify OTP &amp; Update Password</button>
         </form>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
-          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Log in</button>
         </div>
       `;
     } else if (mode === "phone") {
@@ -454,7 +454,7 @@
           <button type="submit" class="sss-auth-submit">Send Real SMS OTP</button>
         </form>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
-          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Log in</button>
         </div>
       `;
     } else if (mode === "verify_phone_otp") {
@@ -465,7 +465,7 @@
           <button type="submit" class="sss-auth-submit">Verify Phone &amp; Activate Account</button>
         </form>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
-          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Log in</button>
         </div>
       `;
     }

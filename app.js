@@ -525,7 +525,7 @@
   }
 
   function toggleFavorite(videoId) {
-    if (!window.SSSAuth?.requireAuth("Please Sign In or Create an Account to save Favorites.", () => toggleFavorite(videoId))) {
+    if (!window.SSSAuth?.requireAuth("Please Log in or Create an Account to save Favorites.", () => toggleFavorite(videoId))) {
       return;
     }
     const willAdd = !state.favorites.has(videoId);
@@ -548,7 +548,7 @@
   }
 
   function createCollection(name, initialVideoId = null) {
-    if (!window.SSSAuth?.requireAuth("Please Sign In or Create an Account to create Personal Collections.")) {
+    if (!window.SSSAuth?.requireAuth("Please Log in or Create an Account to create Personal Collections.")) {
       return null;
     }
     const clean = String(name || "").trim();
@@ -565,7 +565,7 @@
   }
 
   function toggleVideoInCollection(colId, videoId) {
-    if (!window.SSSAuth?.requireAuth("Please Sign In to manage Collections.")) return;
+    if (!window.SSSAuth?.requireAuth("Please Log in to manage Collections.")) return;
     const col = state.collections.find((c) => c.id === colId);
     if (!col) return;
     if (col.videoIds.includes(videoId)) {
@@ -579,7 +579,7 @@
   }
 
   function deleteCollection(colId) {
-    if (!window.SSSAuth?.requireAuth("Please Sign In to delete Collections.")) return;
+    if (!window.SSSAuth?.requireAuth("Please Log in to delete Collections.")) return;
     state.collections = state.collections.filter((c) => c.id !== colId);
     if (state.activeCollectionId === colId) state.activeCollectionId = null;
     syncCollectionsToBackend();
@@ -589,7 +589,7 @@
 
   function openCollectionModal(video) {
     if (!video) return;
-    if (!window.SSSAuth?.requireAuth("Please Sign In or Create an Account to save videos to your Collections.", () => openCollectionModal(video))) {
+    if (!window.SSSAuth?.requireAuth("Please Log in or Create an Account to save videos to your Collections.", () => openCollectionModal(video))) {
       return;
     }
     const modal = document.getElementById("collectionModal");
@@ -1527,7 +1527,7 @@
       <h3 style="margin:10px 0 6px;">${escapeHtml(title)}</h3>
       <p class="muted" style="margin:0 0 14px;">${escapeHtml(description)}</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button type="button" class="btn-gold" id="authGateLoginBtn">🔐 Sign In / Create Account</button>
+        <button type="button" class="btn-gold" id="authGateLoginBtn">🔐 Log in / Create Account</button>
         <button type="button" class="btn-glass" id="authGateWatchVideosBtn">▶ Continue Watching Videos Without Login</button>
       </div>
     `;
@@ -1546,8 +1546,8 @@
       headSec.appendChild(renderSectionHeader(cat.name, `${cat.hindi} • ${cat.description}`));
       headSec.appendChild(
         renderAuthGatePanel(
-          "Sign In to View Recently Played History",
-          "Watching videos is always free without login. Sign in to view and sync your personal playback history."
+          "Log in to View Recently Played History",
+          "Watching videos is always free without login. Log in to view and sync your personal playback history."
         )
       );
       root.appendChild(headSec);
@@ -1711,8 +1711,8 @@
     if (!window.SSSAuth?.isLoggedIn()) {
       sec.appendChild(
         renderAuthGatePanel(
-          "Sign In to Access Your Personal Library",
-          "Sign in with Google or verified Email OTP to save Favorites, create Custom Playlists, and sync Recently Played songs across Website and Android App. Videos remain free to play without login."
+          "Log in to Access Your Personal Library",
+          "Log in with Google or verified Email OTP to save Favorites, create Custom Playlists, and sync Recently Played songs across Website and Android App. Videos remain free to play without login."
         )
       );
       root.appendChild(sec);
@@ -1872,7 +1872,7 @@
         if (b.dataset.sf === "favorites" && !window.SSSAuth?.isLoggedIn()) {
           window.SSSAuth?.openAuthModal({
             mode: "login",
-            reason: "Sign In to filter by your saved Favorites.",
+            reason: "Log in to filter by your saved Favorites.",
             onSuccess: () => {
               state.searchFilter = "favorites";
               render();
@@ -2031,7 +2031,7 @@
           statusEl.textContent = `Could not submit feedback (${err.message}).`;
         }
       };
-      window.SSSAuth?.requireAuth("Please Sign In to send verified Feedback or Bhajan Requests.", submitFeedback);
+      window.SSSAuth?.requireAuth("Please Log in to send verified Feedback or Bhajan Requests.", submitFeedback);
     });
     root.appendChild(sec);
   }
@@ -2186,7 +2186,7 @@
       if (!window.SSSAuth?.isLoggedIn()) {
         window.SSSAuth?.openAuthModal({
           mode: "login",
-          reason: "Please Sign In or Create an Account to access Favorites, Collections, and Recently Played history.",
+          reason: "Please Log in or Create an Account to access Favorites, Collections, and Recently Played history.",
           onSuccess: () => navigateTo(target)
         });
         return;

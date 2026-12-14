@@ -332,7 +332,7 @@
   }
 
   function toggleBookmark(id) {
-    if (!window.SSSAuth?.requireAuth("Please Sign In or Create an Account to save Bookmarks.", () => toggleBookmark(id))) {
+    if (!window.SSSAuth?.requireAuth("Please Log in or Create an Account to save Bookmarks.", () => toggleBookmark(id))) {
       return;
     }
     if (bookState.bookmarks.has(id)) bookState.bookmarks.delete(id);
@@ -615,7 +615,7 @@
       }
     });
     page.querySelector("#editLyricsBtn").addEventListener("click", () => {
-      if (!window.SSSAuth?.requireAuth("Please Sign In to edit and save your custom Bhajan lyrics.", () => {
+      if (!window.SSSAuth?.requireAuth("Please Log in to edit and save your custom Bhajan lyrics.", () => {
         bookState.editingLyricsId = video.id;
         render();
       })) return;
@@ -623,7 +623,7 @@
       render();
     });
     page.querySelector("#saveCustomLyricsBtn")?.addEventListener("click", () => {
-      if (!window.SSSAuth?.requireAuth("Sign In required to save custom lyrics.")) return;
+      if (!window.SSSAuth?.requireAuth("Log in required to save custom lyrics.")) return;
       const val = page.querySelector("#lyricsTextarea").value.trim();
       if (val) bookState.customLyrics[video.id] = val;
       else delete bookState.customLyrics[video.id];
@@ -632,7 +632,7 @@
       render();
     });
     page.querySelector("#resetCustomLyricsBtn")?.addEventListener("click", () => {
-      if (!window.SSSAuth?.requireAuth("Sign In required to update saved lyrics.")) return;
+      if (!window.SSSAuth?.requireAuth("Log in required to update saved lyrics.")) return;
       delete bookState.customLyrics[video.id];
       syncBookStateToBackend();
       bookState.editingLyricsId = null;
@@ -794,7 +794,7 @@
       return;
     }
     if (id === "bookmarks") {
-      if (!window.SSSAuth?.requireAuth("Please Sign In to view your saved Bookmarks.", () => {
+      if (!window.SSSAuth?.requireAuth("Please Log in to view your saved Bookmarks.", () => {
         bookState.view = "bookmarks";
         render();
       })) return;
@@ -828,7 +828,7 @@
       return;
     }
     if (id === "custom_lyrics") {
-      window.SSSAuth?.requireAuth("Please Sign In to view your Custom Edited Bhajan Lyrics.", () => {
+      window.SSSAuth?.requireAuth("Please Log in to view your Custom Edited Bhajan Lyrics.", () => {
         bookState.lyricsFilter = "custom";
         bookState.view = "toc";
         render();
@@ -884,9 +884,9 @@
       const gate = document.createElement("div");
       gate.className = "book-page";
       gate.innerHTML = `
-        <h2>🔐 Sign In Required for Bookmarks</h2>
-        <p style="color:var(--muted);">Reading chapters and watching Bhajan videos are always available without login. Sign in to save and view your personal Bookmarks.</p>
-        <button type="button" class="btn-primary" id="bookGateLoginBtn">Sign In / Create Account</button>
+        <h2>🔐 Log in Required for Bookmarks</h2>
+        <p style="color:var(--muted);">Reading chapters and watching Bhajan videos are always available without login. Log in to save and view your personal Bookmarks.</p>
+        <button type="button" class="btn-primary" id="bookGateLoginBtn">Log in / Create Account</button>
       `;
       gate.querySelector("#bookGateLoginBtn").addEventListener("click", () => {
         window.SSSAuth?.openAuthModal({ mode: "login", reason: "Sign in to view your saved Bhajan Bookmarks." });
