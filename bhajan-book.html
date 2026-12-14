@@ -12,10 +12,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="bhajan-book.css?v=5" />
+  <link rel="stylesheet" href="bhajan-book.css?v=6" />
   <script src="config.js" defer></script>
   <script src="categories.js" defer></script>
-  <script src="sss-auth.js?v=3" defer></script>
+  <script src="sss-auth.js?v=4" defer></script>
   <script src="https://www.youtube.com/iframe_api" defer></script>
   <script src="bhajan-book.js?v=9" defer></script>
 </head>
@@ -31,8 +31,14 @@
       </a>
 
       <div class="book-toolbar-actions">
-        <a id="bookHeaderInstallBookBtn" class="tool-btn book-install-apk" href="./downloads/SandeepSonicStudio-BhajanBook.apk" download="SandeepSonicStudio-BhajanBook.apk" target="_blank" rel="noopener noreferrer" title="Install Bhajan Book APK">📖 Install Book</a>
-        <a id="bookHeaderInstallMusicBtn" class="tool-btn book-install-apk" href="./downloads/SandeepSonicStudio-Website.apk" download="SandeepSonicStudio-Website.apk" target="_blank" rel="noopener noreferrer" title="Install Music App APK">📲 Install Music</a>
+        <a id="bookHeaderInstallBookBtn" class="tool-btn book-install-apk" href="./downloads/SandeepSonicStudio-BhajanBook.apk" download="SandeepSonicStudio-BhajanBook.apk" target="_blank" rel="noopener noreferrer" title="Download Bhajan Book Android App (APK)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14.5a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 1 2 15.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14.5a1.5 1.5 0 0 1 1.5-1.5h6a2.5 2.5 0 0 0 2.5-2.5z"/></svg>
+          <span>Install Book</span>
+        </a>
+        <a id="bookHeaderInstallMusicBtn" class="tool-btn book-install-apk" href="./downloads/SandeepSonicStudio-Website.apk" download="SandeepSonicStudio-Website.apk" target="_blank" rel="noopener noreferrer" title="Download Music Android App (APK)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v6m0 0-2.5-2.5M12 13l2.5-2.5"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Install Music</span>
+        </a>
         <button type="button" class="btn-account-pill" data-account-btn data-guest-label="🔐 Sign In">🔐 Sign In</button>
         <button type="button" id="fontDecBtn" class="tool-btn" title="Decrease Font">A-</button>
         <button type="button" id="fontIncBtn" class="tool-btn" title="Increase Font">A+</button>

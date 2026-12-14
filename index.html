@@ -26,10 +26,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
   <script src="config.js" defer></script>
   <script src="categories.js" defer></script>
-  <script src="sss-auth.js?v=3" defer></script>
+  <script src="sss-auth.js?v=4" defer></script>
   <script src="https://www.youtube.com/iframe_api" defer></script>
   <script src="app.js?v=13" defer></script>
 </head>
@@ -96,10 +96,6 @@
       </nav>
 
       <div class="header-cta">
-        <button type="button" id="installPwaBtn" class="btn-glass hidden" title="Install App">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          <span>Install</span>
-        </button>
         <a
           class="btn-header-apk"
           id="headerInstallMusicBtn"
@@ -107,8 +103,11 @@
           download="SandeepSonicStudio-Website.apk"
           target="_blank"
           rel="noopener noreferrer"
-          title="Install Music Android APK"
-        >📲 <span>Install Music</span></a>
+          title="Download Music Android App (APK)"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v6m0 0-2.5-2.5M12 13l2.5-2.5"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Install Music</span>
+        </a>
         <a
           class="btn-header-apk"
           id="headerInstallBookBtn"
@@ -116,8 +115,11 @@
           download="SandeepSonicStudio-BhajanBook.apk"
           target="_blank"
           rel="noopener noreferrer"
-          title="Install Bhajan Book Android APK"
-        >📖 <span>Install Book</span></a>
+          title="Download Bhajan Book Android App (APK)"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14.5a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 1 2 15.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14.5a1.5 1.5 0 0 1 1.5-1.5h6a2.5 2.5 0 0 0 2.5-2.5z"/></svg>
+          <span>Install Book</span>
+        </a>
         <a
           class="btn-subscribe"
           data-yt-subscribe-btn

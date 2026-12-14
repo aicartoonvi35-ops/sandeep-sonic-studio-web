@@ -157,15 +157,20 @@
         .sss-auth-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
         .sss-auth-head h3 { margin: 0; font-size: 1.15rem; }
         .sss-auth-close { border: 1px solid rgba(255,255,255,0.2); background: transparent; color: inherit; border-radius: 10px; width: 34px; height: 34px; cursor: pointer; font-size: 1rem; }
-        .sss-auth-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
-        .sss-auth-tab { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(246,196,83,0.26); background: transparent; color: inherit; font-weight: 600; font-size: 0.84rem; cursor: pointer; }
-        .sss-auth-tab.active { background: linear-gradient(135deg, #ff8c1a, #f6c453); color: #190d02; border-color: transparent; }
+        .sss-auth-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; padding: 5px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(246,196,83,0.24); }
+        [data-theme="light"] .sss-auth-tabs, [data-book-theme="parchment"] .sss-auth-tabs { background: rgba(140,90,25,0.08); }
+        .sss-auth-tab { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: inherit; font-weight: 700; font-size: 0.83rem; cursor: pointer; transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease; white-space: nowrap; }
+        .sss-auth-tab:hover { background: rgba(246,196,83,0.14); }
+        .sss-auth-tab.active { background: linear-gradient(135deg, #ff8c1a, #f6c453); color: #190d02; box-shadow: 0 4px 12px rgba(246,196,83,0.3); }
         .sss-auth-form { display: flex; flex-direction: column; gap: 10px; }
         .sss-auth-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(246,196,83,0.28); background: rgba(0,0,0,0.24); color: inherit; font: inherit; font-size: 0.92rem; }
         [data-theme="light"] .sss-auth-input, [data-book-theme="parchment"] .sss-auth-input { background: #ffffff; border-color: rgba(140,90,25,0.28); }
-        .sss-auth-submit { width: 100%; padding: 11px 14px; border-radius: 11px; border: none; background: linear-gradient(135deg, #ff8c1a, #f6c453); color: #1a0e02; font-weight: 700; font-size: 0.94rem; cursor: pointer; }
+        .sss-auth-submit { width: 100%; padding: 11px 14px; border-radius: 12px; border: none; background: linear-gradient(135deg, #ff8c1a, #f6c453); color: #1a0e02; font-weight: 700; font-size: 0.94rem; cursor: pointer; box-shadow: 0 5px 16px rgba(246,196,83,0.24); transition: transform 0.16s ease, box-shadow 0.16s ease; }
+        .sss-auth-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(246,196,83,0.35); }
         .sss-auth-submit:disabled { opacity: 0.6; cursor: not-allowed; }
-        .sss-google-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.22); background: #ffffff; color: #1f1f1f; font-weight: 700; font-size: 0.9rem; cursor: pointer; margin-bottom: 12px; }
+        .sss-google-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 11px; padding: 11px 16px; border-radius: 12px; border: 1.5px solid rgba(246,196,83,0.55); background: linear-gradient(180deg, #ffffff 0%, #f8f9fc 100%); color: #1f2937; font-weight: 700; font-size: 0.93rem; cursor: pointer; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.22), inset 0 1px 0 #ffffff; transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease; }
+        .sss-google-btn:hover { transform: translateY(-1.5px); border-color: #f6c453; box-shadow: 0 10px 24px rgba(246,196,83,0.28), 0 4px 12px rgba(0,0,0,0.18); }
+        [data-theme="light"] .sss-google-btn, [data-book-theme="parchment"] .sss-google-btn { box-shadow: 0 4px 14px rgba(28,16,4,0.12); border-color: rgba(180,108,12,0.35); }
         .sss-auth-divider { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; font-size: 0.78rem; opacity: 0.75; }
         .sss-auth-divider::before, .sss-auth-divider::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: 0.25; }
         .sss-auth-msg { font-size: 0.85rem; padding: 9px 11px; border-radius: 10px; margin-bottom: 10px; line-height: 1.4; }
@@ -358,8 +363,13 @@
 
     const googleHtml = `
       <button type="button" class="sss-google-btn" id="sssGoogleAuthBtn">
-        <span>G</span>
-        <span>Continue with Google (Mobile / Web Account)</span>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3.02c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.27a7.2 7.2 0 0 1 0-4.54V6.62H1.27a12 12 0 0 0 0 10.76l4.01-3.11Z"/>
+          <path fill="#EA4335" d="M12 4.78c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.69 1.27 6.62l4.01 3.11C6.23 6.89 8.88 4.78 12 4.78Z"/>
+        </svg>
+        <span>Continue with Google</span>
       </button>
       <div class="sss-auth-divider">OR WITH VERIFIED EMAIL</div>
     `;
