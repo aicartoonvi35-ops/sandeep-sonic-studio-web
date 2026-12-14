@@ -906,6 +906,7 @@
     }
     applyBookDesign(bookState.bookDesign);
     applyFont();
+    requestAnimationFrame(() => document.documentElement.classList.add("book-ready"));
 
     document.getElementById("bookHomeLink")?.addEventListener("click", (e) => {
       e.preventDefault();

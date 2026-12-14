@@ -1,4 +1,4 @@
-const CACHE_NAME = "sss-shell-v19";
+const CACHE_NAME = "sss-shell-v20";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -8,8 +8,8 @@ const SHELL_ASSETS = [
   "./sss-auth.js?v=6",
   "./app.js?v=14",
   "./bhajan-book.html",
-  "./bhajan-book.css?v=6",
-  "./bhajan-book.js?v=10",
+  "./bhajan-book.css?v=7",
+  "./bhajan-book.js?v=11",
   "./manifest.webmanifest",
   "./assets/logo.jpg"
 ];

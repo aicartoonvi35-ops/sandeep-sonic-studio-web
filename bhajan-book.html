@@ -12,18 +12,62 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="bhajan-book.css?v=6" />
+  <script>
+    (function () {
+      try {
+        var d = localStorage.getItem("sss_book_design") || "pustak_parchment";
+        var dark = d === "royal_velvet" || d === "ruby_darbar";
+        var t = dark ? "night" : (localStorage.getItem("sss_book_theme") || "parchment");
+        var root = document.documentElement;
+        root.setAttribute("data-book-design", d);
+        root.setAttribute("data-book-theme", t === "night" ? "night" : "parchment");
+        var fs = Number(localStorage.getItem("sss_book_font") || 18);
+        if (fs >= 14 && fs <= 26) root.style.setProperty("--reader-font-size", fs + "px");
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root,[data-book-theme="parchment"]{--bg:#f6eedc;--paper:#fffaf0;--paper-alt:#f2e5cb;--ink:#24170d;--muted:#6c533c;--accent:#b45309;--accent-bright:#d97706;--gold:#e09f24;--border:rgba(146,84,18,.24)}
+    [data-book-theme="night"]{--bg:#070b1a;--paper:#101634;--paper-alt:#182048;--ink:#f5efe6;--muted:#b6bdd8;--accent:#f6c453;--accent-bright:#ff8c1a;--gold:#f6c453;--border:rgba(246,196,83,.25)}
+    [data-book-design="kesar_granth"]{--bg:#fcecd2;--paper:#fff8ea;--paper-alt:#f9dfb3;--ink:#381404;--muted:#7c4218;--accent:#c2410c;--accent-bright:#ea580c;--gold:#d97706;--border:rgba(194,65,12,.26)}
+    [data-book-design="ruby_darbar"]{--bg:#170408;--paper:#260a10;--paper-alt:#361019;--ink:#fff3eb;--muted:#e6baad;--accent:#fbbf24;--accent-bright:#f97316;--gold:#f59e0b;--border:rgba(251,191,36,.28)}
+    *{box-sizing:border-box}
+    html:not(.book-ready) *{transition:none!important}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Serif Devanagari","Noto Sans Devanagari",Georgia,serif;line-height:1.65}
+    a{color:var(--accent);text-decoration:none}
+    .hidden{display:none!important}
+    .book-container{width:min(1040px,100% - 24px);margin:0 auto}
+    .book-topbar{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:2px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+    .topbar-flex{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
+    .book-brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
+    .book-logo{width:44px;height:44px;flex-shrink:0;border-radius:50%;object-fit:cover;background:#1a0d02;border:2px solid var(--gold)}
+    .book-brand-title{display:block;font-family:"Cinzel",Georgia,serif;font-size:1.05rem}
+    .book-brand-sub{font-size:.76rem;color:var(--muted)}
+    .book-toolbar-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .tool-btn{background:var(--paper-alt);border:1px solid var(--border);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit}
+    .book-install-apk{display:inline-flex;align-items:center;gap:7px;border-radius:12px;background:linear-gradient(135deg,#fff 0%,#fff2d6 100%);border:1.5px solid rgba(180,108,12,.72);color:#4a2304;padding:7px 14px;font-size:.8rem}
+    [data-book-theme="night"] .book-install-apk{background:linear-gradient(135deg,#161d46 0%,#24164f 100%);border-color:rgba(246,196,83,.72);color:#fff6dc}
+    #bookMenuBtn{background:linear-gradient(135deg,var(--gold) 0%,var(--accent-bright) 100%);color:#1a0d02;border-color:transparent;padding:7px 14px}
+    .btn-account-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1.5px solid rgba(246,196,83,.85);background:linear-gradient(135deg,#3b1d70 0%,#6d28d9 100%);color:#fffaf0;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+    [data-book-theme="night"] .btn-account-pill{border-color:rgba(246,196,83,.68);background:linear-gradient(135deg,rgba(99,102,241,.34) 0%,rgba(168,85,247,.28) 100%);color:#fff8e7}
+    .book-main{min-height:72vh;padding:18px 0 42px}
+    .book-cover{background:linear-gradient(145deg,var(--paper) 0%,var(--paper-alt) 100%);border:1.5px solid var(--border);border-left:9px solid var(--accent);border-radius:8px 22px 22px 8px;padding:26px;display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin-bottom:22px}
+    .cover-art{width:98px;height:98px;flex-shrink:0;border-radius:50%;object-fit:cover;border:3px solid var(--gold);background:#1a0d02}
+    .cover-copy{flex:1 1 260px}
+    .cover-eyebrow{display:inline-block;font-size:.78rem;font-weight:700;color:var(--accent);background:var(--paper-alt);border:1px solid var(--border);border-radius:999px;padding:3px 10px}
+  </style>
+  <link rel="stylesheet" href="bhajan-book.css?v=7" />
   <script src="config.js" defer></script>
   <script src="categories.js" defer></script>
   <script src="sss-auth.js?v=6" defer></script>
   <script src="https://www.youtube.com/iframe_api" defer></script>
-  <script src="bhajan-book.js?v=10" defer></script>
+  <script src="bhajan-book.js?v=11" defer></script>
 </head>
 <body>
   <header class="book-topbar no-print">
     <div class="book-container topbar-flex">
       <a href="#index" id="bookHomeLink" class="book-brand">
-        <img src="assets/logo.jpg" alt="Sandeep Sonic Studio" class="book-logo" />
+        <img src="assets/logo.jpg" alt="Sandeep Sonic Studio" class="book-logo" width="44" height="44" decoding="sync" />
         <div>
           <strong class="book-brand-title">Bhajan Geet Book</strong>
           <span class="book-brand-sub">Sandeep Sonic Studio • @SandeepSonicStudio</span>
@@ -53,7 +97,7 @@
     <nav class="book-menu-panel" aria-label="Book Navigation">
       <div class="book-menu-head">
         <div style="display:flex;align-items:center;gap:10px;">
-          <img src="assets/logo.jpg" alt="Sandeep Sonic Studio" class="book-logo" style="width:36px;height:36px;" />
+          <img src="assets/logo.jpg" alt="Sandeep Sonic Studio" class="book-logo" width="36" height="36" style="width:36px;height:36px;" />
           <div>
             <strong style="display:block;font-size:0.96rem;">Bhajan Book Menu</strong>
             <span style="font-size:0.76rem;color:var(--muted);">@SandeepSonicStudio</span>
@@ -67,7 +111,16 @@
 
   <main class="book-container book-main">
     <div id="bookStatus" class="book-status hidden no-print"></div>
-    <div id="bookApp"></div>
+    <div id="bookApp">
+      <section class="book-cover" aria-label="Loading Bhajan Geet Book">
+        <img src="assets/logo.jpg" alt="Sandeep Sonic Studio" class="cover-art" width="98" height="98" decoding="sync" />
+        <div class="cover-copy">
+          <span class="cover-eyebrow">📖 भक्ति गीत पुस्तक • @SandeepSonicStudio</span>
+          <h1 style="margin:8px 0 6px;">Bhajan Geet Book</h1>
+          <p style="margin:0;color:var(--muted);">Loading your devotional chapters and Bhajan lyrics...</p>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="book-footer no-print">
