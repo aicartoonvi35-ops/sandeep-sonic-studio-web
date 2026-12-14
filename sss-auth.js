@@ -352,14 +352,16 @@
 
     const reasonHtml = reason ? `<p class="sss-auth-reason">${esc(reason)}</p>` : "";
     const msgHtml = notice ? `<div class="sss-auth-msg ${notice.type}">${esc(notice.text)}</div>` : "";
-    const tabsHtml = `
-      <div class="sss-auth-tabs">
-        <button type="button" class="sss-auth-tab ${mode === "login" ? "active" : ""}" data-amode="login">Login</button>
-        <button type="button" class="sss-auth-tab ${mode === "register" || mode === "verify_otp" ? "active" : ""}" data-amode="register">Sign Up</button>
-        <button type="button" class="sss-auth-tab ${mode === "forgot" || mode === "reset_confirm" ? "active" : ""}" data-amode="forgot">Forgot Password</button>
-        ${p.smsOtpEnabled ? `<button type="button" class="sss-auth-tab ${mode === "phone" || mode === "verify_phone_otp" ? "active" : ""}" data-amode="phone">Phone OTP</button>` : ""}
-      </div>
-    `;
+    const modeTitles = {
+      login: "🔐 Sandeep Sonic Studio Account",
+      register: "✨ Create New Account",
+      verify_otp: "📧 Verify Email OTP",
+      forgot: "🔑 Forgot Password",
+      reset_confirm: "🔑 Reset Password",
+      phone: "📱 Phone Verification",
+      verify_phone_otp: "📱 Verify SMS OTP",
+    };
+    const modalTitle = modeTitles[mode] || "🔐 Sandeep Sonic Studio Account";
 
     const googleHtml = `
       <button type="button" class="sss-google-btn" id="sssGoogleAuthBtn">
@@ -383,9 +385,10 @@
           <input type="password" class="sss-auth-input" id="sssLoginPass" placeholder="Password" required autocomplete="current-password" />
           <button type="submit" class="sss-auth-submit" id="sssLoginSubmitBtn">Sign In</button>
         </form>
-        <div style="display:flex;justify-content:space-between;margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;">
           <button type="button" class="sss-auth-link-btn" id="sssGoForgotBtn">Forgot Password?</button>
           <button type="button" class="sss-auth-link-btn" id="sssGoRegBtn">Create New Account</button>
+          ${p.smsOtpEnabled ? `<button type="button" class="sss-auth-link-btn" id="sssGoPhoneBtn">Phone OTP</button>` : ""}
         </div>
       `;
     } else if (mode === "register") {
@@ -399,6 +402,9 @@
           <div style="font-size:0.78rem;opacity:0.82;line-height:1.4;">Password rule: minimum 8 characters with Capital (A-Z), Small (a-z), Number (0-9) &amp; Special symbol (@#$!%).</div>
           <button type="submit" class="sss-auth-submit" id="sssRegSubmitBtn">Send Real Email Verification OTP</button>
         </form>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+        </div>
       `;
     } else if (mode === "verify_otp") {
       bodyHtml = `
@@ -406,7 +412,10 @@
           <p style="margin:0;font-size:0.86rem;">Enter the 6-digit OTP sent to <strong>${esc(authState.pendingEmailForOtp)}</strong>:</p>
           <input type="text" class="sss-auth-input" id="sssRegOtpCode" placeholder="6-digit OTP" required pattern="\\d{6}" maxlength="6" inputmode="numeric" />
           <button type="submit" class="sss-auth-submit" id="sssVerifyOtpBtn">Verify Email &amp; Create Account</button>
-          <button type="button" class="sss-auth-link-btn" id="sssBackToRegBtn">← Change Email / Back</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+            <button type="button" class="sss-auth-link-btn" id="sssBackToRegBtn">← Change Email / Back</button>
+            <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">Back to Login</button>
+          </div>
         </form>
       `;
     } else if (mode === "forgot") {
@@ -416,6 +425,9 @@
           <input type="email" class="sss-auth-input" id="sssForgotEmail" placeholder="Registered Email Address" required autocomplete="email" />
           <button type="submit" class="sss-auth-submit">Send Password Reset OTP</button>
         </form>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+        </div>
       `;
     } else if (mode === "reset_confirm") {
       bodyHtml = `
@@ -427,6 +439,9 @@
           <div style="font-size:0.78rem;opacity:0.82;line-height:1.4;">Password rule: minimum 8 characters with Capital (A-Z), Small (a-z), Number (0-9) &amp; Special symbol (@#$!%).</div>
           <button type="submit" class="sss-auth-submit">Verify OTP &amp; Update Password</button>
         </form>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+        </div>
       `;
     } else if (mode === "phone") {
       bodyHtml = `
@@ -438,6 +453,9 @@
           <input type="password" class="sss-auth-input" id="sssPhonePassConfirm" placeholder="Confirm Password (enter same password again)" required minlength="8" />
           <button type="submit" class="sss-auth-submit">Send Real SMS OTP</button>
         </form>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+        </div>
       `;
     } else if (mode === "verify_phone_otp") {
       bodyHtml = `
@@ -446,28 +464,29 @@
           <input type="text" class="sss-auth-input" id="sssPhoneOtpCode" placeholder="6-digit SMS OTP" required pattern="\\d{6}" maxlength="6" inputmode="numeric" />
           <button type="submit" class="sss-auth-submit">Verify Phone &amp; Activate Account</button>
         </form>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+          <button type="button" class="sss-auth-link-btn" id="sssBackToLoginBtn">← Back to Login</button>
+        </div>
       `;
     }
 
     card.innerHTML = `
       <div class="sss-auth-head">
-        <h3>🔐 Sandeep Sonic Studio Account</h3>
+        <h3>${modalTitle}</h3>
         <button type="button" class="sss-auth-close" id="sssAuthCloseBtn" aria-label="Close">✕</button>
       </div>
       ${reasonHtml}
-      ${tabsHtml}
       ${msgHtml}
       ${bodyHtml}
     `;
 
     card.querySelector("#sssAuthCloseBtn").addEventListener("click", closeAuthModal);
-    card.querySelectorAll("[data-amode]").forEach((btn) => {
-      btn.addEventListener("click", () => renderAuthModal(btn.dataset.amode, reason));
-    });
     card.querySelector("#sssGoogleAuthBtn")?.addEventListener("click", startGoogleLogin);
     card.querySelector("#sssGoForgotBtn")?.addEventListener("click", () => renderAuthModal("forgot", reason));
     card.querySelector("#sssGoRegBtn")?.addEventListener("click", () => renderAuthModal("register", reason));
+    card.querySelector("#sssGoPhoneBtn")?.addEventListener("click", () => renderAuthModal("phone", reason));
     card.querySelector("#sssBackToRegBtn")?.addEventListener("click", () => renderAuthModal("register", reason));
+    card.querySelector("#sssBackToLoginBtn")?.addEventListener("click", () => renderAuthModal("login", reason));
 
     const onAuthenticated = (res) => {
       const cb = authState.pendingCallback;
